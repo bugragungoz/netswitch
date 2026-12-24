@@ -6,6 +6,7 @@ src-tauri/gen/schemas/
 
 # Screenshots made by `npm run shots` land in docs/images; test output does not stay
 tests/ui/output/
+test-results/
 
 # Logs and editor files
 *.log

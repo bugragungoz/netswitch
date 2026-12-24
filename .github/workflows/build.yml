@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [master]
+    branches: [master, 'claude/**']
   pull_request:
 
 permissions:
@@ -33,7 +33,8 @@ jobs:
   # The Rust core and the app on Windows. The runner is an administrator, so the system tests run
   # too: the TCP and UDP tables, the adapters, a process's program and description, per-process
   # traffic and DNS names from ETW, reverse DNS, and firewall rules for a program that does not
-  # exist (added and removed again).
+  # exist (added and removed again). Then the app itself runs: its switch cuts a real program off, and
+  # the installer that ships installs, opens and uninstalls.
   windows:
     runs-on: windows-latest
     steps:
@@ -64,8 +65,27 @@ jobs:
       - name: Windows system tests
         run: cargo test -p netswitch-core --test windows_system -- --include-ignored --test-threads 1
 
+      # The runner's firewall may be off, and a rule in a firewall that is off blocks nothing.
+      - name: Turn the firewall on
+        shell: pwsh
+        run: Set-NetFirewallProfile -All -Enabled True
+
+      - name: The app itself, blocking a real program
+        run: npm run test:app
+
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: app-test-screenshots
+          path: test-results/app/
+          if-no-files-found: ignore
+
       - name: Installers
         run: npx tauri build
+
+      - name: The installed app
+        shell: pwsh
+        run: ./tests/app/installed.ps1
 
       - uses: actions/upload-artifact@v5
         with:
