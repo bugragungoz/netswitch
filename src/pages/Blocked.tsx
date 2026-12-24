@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { api } from '../api';
 import type { BlockedApp } from '../api/types';
 import { t } from '../i18n';
+import { attempt } from '../lib/attempt';
 import { errorMessage } from '../lib/errors';
 import { confirm } from '../state/dialogs';
 import { blocked, refresh } from '../state/monitor';
@@ -83,7 +84,7 @@ export function Blocked() {
         <Button icon="backup" onClick={() => void backup()} disabled={busy}>
           {t('blocked.backup')}
         </Button>
-        <Button icon="external" onClick={() => void api.openFirewallConsole()}>
+        <Button icon="external" onClick={() => void attempt(() => api.openFirewallConsole())}>
           {t('blocked.openFirewall')}
         </Button>
         {list.length ? (

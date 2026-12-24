@@ -2,6 +2,7 @@ import { useComputed, useSignal } from '@preact/signals';
 import { api } from '../api';
 import type { AppStat } from '../api/types';
 import { collator, formatNumber, t } from '../i18n';
+import { attempt } from '../lib/attempt';
 import { formatAgo, formatBytes, formatRate } from '../lib/format';
 import { apps, connections, snapshot } from '../state/monitor';
 import { rateUnit } from '../state/settings';
@@ -84,7 +85,7 @@ function AppPanel({ app, onClose }: { app: AppStat; onClose: () => void }) {
             <h3 class="panel-label">{t('apps.program')}</h3>
             <p class="mono path">{app.path}</p>
             <div class="panel-actions">
-              <Button size="sm" icon="folder" onClick={() => void api.revealProgram(app.path!)}>
+              <Button size="sm" icon="folder" onClick={() => void attempt(() => api.revealProgram(app.path!))}>
                 {t('apps.reveal')}
               </Button>
               <Button size="sm" icon="copy" onClick={() => void copyPath()}>

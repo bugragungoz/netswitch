@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { api } from '../api';
 import { LANGUAGES, t } from '../i18n';
+import { attempt } from '../lib/attempt';
 import { errorMessage } from '../lib/errors';
 import { saveSettings, settings } from '../state/settings';
 import { toast } from '../state/toasts';
@@ -82,7 +83,7 @@ export function Settings() {
           {t('settings.version', { version: __APP_VERSION__ })} - {t('settings.license')}
         </p>
         <div>
-          <Button icon="github" onClick={() => void api.openUrl(REPO_URL)}>
+          <Button icon="github" onClick={() => void attempt(() => api.openUrl(REPO_URL))}>
             {t('settings.source')}
           </Button>
         </div>

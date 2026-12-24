@@ -191,7 +191,7 @@
     "unitBits": "Bits (Mbit/s)",
     "notifications": "Notifications",
     "notifyNewApps": "Tell me when an app goes online for the first time",
-    "notifyNewAppsHint": "Once per app each time netSwitch runs.",
+    "notifyNewAppsHint": "Once per app each time netSwitch runs. Apps already online when it starts are not announced.",
     "safety": "Safety",
     "dailyBackup": "Back up the firewall before the first change of each day",
     "dailyBackupHint": "Saved in Documents\\netSwitch\\Backups.",

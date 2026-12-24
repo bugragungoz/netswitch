@@ -1,6 +1,7 @@
 import { useEffect } from 'preact/hooks';
 import { api } from './api';
 import { formatNumber, t } from './i18n';
+import { attempt } from './lib/attempt';
 import { formatRate } from './lib/format';
 import { blocked, monitor, onlineApps, openConnections, readError, snapshot, startPolling } from './state/monitor';
 import { loadSettings, rateUnit, settings } from './state/settings';
@@ -80,7 +81,7 @@ function StatusBar() {
       ) : null}
       <span class="sep" />
       <span class="status-item mono">{t('status.version', { version: __APP_VERSION__ })}</span>
-      <button type="button" class="status-item" onClick={() => void api.openUrl(REPO_URL)} aria-label={t('status.github')} title={t('status.github')}>
+      <button type="button" class="status-item" onClick={() => void attempt(() => api.openUrl(REPO_URL))} aria-label={t('status.github')} title={t('status.github')}>
         <Icon name="github" size={14} />
       </button>
     </footer>
@@ -89,7 +90,7 @@ function StatusBar() {
 
 export function App() {
   useEffect(() => {
-    void loadSettings();
+    void attempt(loadSettings);
     startPolling();
     let off: (() => void) | null = null;
     void api

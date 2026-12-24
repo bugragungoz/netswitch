@@ -191,7 +191,7 @@
     "unitBits": "Bit (Mbit/s)",
     "notifications": "Bildirimler",
     "notifyNewApps": "Bir uygulama ilk kez çevrimiçi olduğunda haber ver",
-    "notifyNewAppsHint": "netSwitch her açıldığında, uygulama başına bir kez.",
+    "notifyNewAppsHint": "netSwitch her açıldığında, uygulama başına bir kez. Açılışta zaten çevrimiçi olan uygulamalar bildirilmez.",
     "safety": "Güvenlik",
     "dailyBackup": "Her günün ilk değişikliğinden önce güvenlik duvarını yedekle",
     "dailyBackupHint": "Belgeler\\netSwitch\\Backups klasörüne kaydedilir.",
