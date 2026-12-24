@@ -10,11 +10,11 @@ await mkdir(OUT, { recursive: true });
 const server = await serve();
 const browser = await launch();
 
-async function shoot(name, { colorScheme = 'dark', steps = async () => {} } = {}) {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, colorScheme, locale: 'en-US' });
+async function shoot(name, { colorScheme = 'dark', locale = 'en-US', steps = async () => {} } = {}) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, colorScheme, locale });
   const page = await context.newPage();
   await page.goto(`${server.url}?quiet`);
-  await page.getByRole('heading', { name: 'Overview' }).waitFor();
+  await page.getByRole('heading', { name: locale === 'tr-TR' ? 'Genel bakış' : 'Overview' }).waitFor();
   // Let the charts fill with a few seconds of history.
   await page.waitForTimeout(2500);
   await steps(page);
@@ -27,6 +27,7 @@ async function shoot(name, { colorScheme = 'dark', steps = async () => {} } = {}
 const nav = (page, name) => page.getByRole('navigation').getByRole('button', { name: new RegExp(`^${name}`) }).click();
 
 await shoot('overview');
+await shoot('overview-tr', { locale: 'tr-TR' });
 await shoot('apps', {
   steps: async (page) => {
     await nav(page, 'Apps');

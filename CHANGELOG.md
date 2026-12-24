@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.3
+
+- Switching off an app that had updated itself into a new folder, or whose rule was disabled in Windows
+  Firewall, said "blocked" but blocked nothing. It now blocks, and switching one version on leaves the
+  other one blocked.
+- The total of the PC no longer jumps by gigabytes when Wi-Fi comes back after a drop or sleep, and it is
+  no longer zero on a PC without a physical adapter (a virtual machine).
+- Closing connections stay with their app instead of showing up under "System Idle Process", and ended
+  processes without a name leave the list after five minutes.
+- Closing netSwitch also ends its trace session in Windows.
+- Apps already online when netSwitch starts no longer send a notification each.
+- An error is shown when Explorer, Windows Firewall or a link cannot be opened.
+- Every build now runs the real app on Windows, where its switch has to cut a real program off, and
+  installs and uninstalls the installer.
+- The README is also in Turkish.
+
 ## 0.2.2
 
 - A rule name longer than 220 characters ends in a short hash of the whole name, as AppIntBlocker

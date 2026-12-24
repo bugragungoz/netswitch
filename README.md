@@ -1,21 +1,34 @@
-# netSwitch
+<p align="center">
+  <img src="docs/design/icon.svg" width="96" alt="netSwitch icon: a switch with a traffic pulse in its track">
+</p>
 
-<img src="src-tauri/icons/128x128.png" align="left" width="96" height="96" alt="">
+<h1 align="center">netSwitch</h1>
+<p align="center"><b>See which apps use your network, and switch them off.</b></p>
 
-See which apps use your network, how much and with whom, and switch any of them off.
+<p align="center">
+  <b>English</b> |
+  <a href="README.tr.md">Türkçe</a>
+</p>
 
-netSwitch is a Windows app that measures the traffic of every app on the PC, live, lists the hosts
-each one talks to, and blocks an app's internet with one switch, using Windows Firewall rules.
-
-<br clear="left">
-
-> **Not fully tested yet.** Version 0.2.2 builds, and its tests pass, on GitHub's Windows runners,
-> including the ones that read real traffic and add real firewall rules there. It has not yet been
-> used day to day on a real PC. Tell me in an issue if something looks wrong.
+<p align="center">
+  <a href="https://github.com/bugragungoz/netswitch/releases/latest"><b>Download the Windows installer</b></a> |
+  <a href="CHANGELOG.md">Changelog</a> |
+  <a href="CONTRIBUTING.md">Contributing</a>
+</p>
 
 ![The overview: download and upload speed of the PC, the busiest apps and hosts](docs/images/overview.png)
 
-## What it does
+netSwitch is a Windows app that measures the traffic of every app on the PC, live, lists the hosts
+each one talks to, and blocks an app's internet with one switch, using Windows Firewall rules. It
+installs no driver, and nothing keeps running after you close it.
+
+> [!NOTE]
+> **Not used day to day yet.** Every build is tested on a real Windows system: the app opens, a
+> program is switched off and really goes offline, and the installer installs and uninstalls. Weeks
+> of use on a home PC are still missing. [What is tested](#what-is-tested) has the details; please
+> [open an issue](https://github.com/bugragungoz/netswitch/issues) if something looks wrong.
+
+## Features
 
 - **Traffic per app.** Download and upload speed of each app right now, what it moved since
   netSwitch started, and a chart of the last minute. The overview charts the whole PC over the last
@@ -28,29 +41,39 @@ each one talks to, and blocks an app's internet with one switch, using Windows F
   [AppIntBlocker](https://github.com/bugragungoz/AppIntBlocker) or
   [AppIntBlockerGUI](https://github.com/bugragungoz/AppIntBlockerGUI): the three use the same rule
   names, so a block made with one shows up in the others and can be lifted from any of them.
-- **New apps.** A Windows notification when an app reaches the internet for the first time while
-  netSwitch runs.
+- **New apps.** A Windows notification when an app that was not online at the start reaches the
+  internet for the first time.
 - **Safety.** A backup of the whole firewall before the first change of each day, a button for a
   backup at any time, and programs inside the Windows folder (such as `svchost.exe`, which carries
   traffic for many services) cannot be switched off.
-- English and Turkish, light and dark theme, speeds in bytes or bits.
+- **Yours to set.** English and Turkish, light and dark theme, speeds in bytes or bits.
 
-![The Apps page with the panel of one app open](docs/images/apps.png)
+| Apps | Connections |
+|---|---|
+| ![The Apps page with the panel of one app open](docs/images/apps.png) | ![The Connections page in the light theme](docs/images/connections.png) |
 
-![The Connections page in the light theme](docs/images/connections.png)
+The pictures show the built-in demo with made-up apps and addresses.
 
-## Download
+## Install
 
-You need Windows 10 or 11 and an administrator account. netSwitch asks for administrator rights
-when it starts: reading traffic per app and changing firewall rules both need them.
+You need Windows 10 or 11 and an administrator account.
 
 1. Download `netSwitch_<version>_x64-setup.exe` (or the `.msi`) from
-   [Releases](https://github.com/bugragungoz/netswitch/releases).
+   [Releases](https://github.com/bugragungoz/netswitch/releases/latest).
 2. Run it. The installer is not signed, so Windows SmartScreen may warn about it first: choose
    **More info**, then **Run anyway**.
+3. Start netSwitch and answer **Yes** when Windows asks for administrator rights. Reading traffic per
+   app and changing firewall rules both need them.
 
-Every build on the [Actions](https://github.com/bugragungoz/netswitch/actions) page also has both
-installers attached as an artifact.
+## First use
+
+1. Open **Apps** and start something that downloads. It moves to the top of the list.
+2. Turn its switch off and confirm. The app stays open, without internet.
+3. Turn the switch on again, there or on the **Blocked** page.
+
+**Blocks stay when you close or uninstall netSwitch**, because they are ordinary Windows Firewall
+rules. Lift them on the **Blocked** page first, or later in Windows Firewall, where their names start
+with `AppBlocker Rule -`.
 
 ## How it works
 
@@ -74,12 +97,38 @@ installers attached as an artifact.
   netsh advfirewall import "C:\Users\you\Documents\netSwitch\Backups\FirewallBackup-20261016-101500.wfw"
   ```
 
-Nothing leaves the PC except those reverse DNS lookups. Settings are kept in
-`%APPDATA%\com.croxz.netswitch`.
+Nothing leaves the PC except those reverse DNS lookups: no account, no telemetry, no update check.
+Settings are kept in `%APPDATA%\com.croxz.netswitch`.
 
-## Build it yourself
+## Limits
 
-You need [Node.js](https://nodejs.org) 22, [Rust](https://rustup.rs) and, on Windows, the
+- **An app that updates itself into a new folder** (such as Discord) is a new program to the firewall.
+  Switch it off again after the update.
+- **A block needs Windows Firewall to be on.** If another security product replaces it, the rules have
+  no effect.
+- **Programs that live for a second** can end before netSwitch reads their name. They show up as
+  "Process 1234" and leave the list after five quiet minutes.
+- **Totals start at zero** each time netSwitch starts; there is no history over days.
+- With a VPN, connections belong to their app as usual, and the total of the PC also counts what the
+  VPN itself adds.
+
+## What is tested
+
+| Part | How |
+|---|---|
+| Counting, rule names, table and event parsing | Unit tests of the Rust core, on every change |
+| The interface | Unit tests, and every page in Chromium with the demo data |
+| Traffic, DNS names, adapters, firewall rules | System tests against real Windows, as administrator |
+| The whole app | It runs on Windows in WebView2: a download shows up under its program, the switch cuts that program off and gives it back, settings survive a restart |
+| The installer (`.exe`) | Installed, opened, closed and uninstalled on Windows |
+| **Not tested** | The `.msi` beyond building it, a PC with a VPN or another firewall, sleep and wake, Windows notifications on screen, days of use |
+
+Windows here is the Windows Server system of GitHub's build machines, not a home edition of Windows 10
+or 11.
+
+## Development
+
+You need [Node.js](https://nodejs.org) 22.22.2 or newer, [Rust](https://rustup.rs) and, on Windows, the
 [Tauri prerequisites](https://tauri.app/start/prerequisites/).
 
 ```bash
@@ -89,6 +138,7 @@ npm run dev:web        # the interface alone in a browser, with made-up data
 npm run verify         # versions, locales, lint, colors, types and unit tests
 cargo test --workspace # the Rust core and shell
 npm run test:ui        # the built interface in Chromium
+npm run test:app       # Windows, as administrator: the real app blocks a real program
 npm run shots          # the screenshots above
 npm run icons          # the Windows icons from docs/design/icon.svg
 npm run build          # the installers (on Windows)
@@ -99,9 +149,15 @@ remove firewall rules for a program that does not exist. They run in CI; to run 
 an administrator terminal on Windows:
 `cargo test -p netswitch-core --test windows_system -- --include-ignored --test-threads 1`.
 
-The project is a Rust core that turns the system's reports into numbers (`crates/netswitch-core`),
-a [Tauri](https://tauri.app) shell (`src-tauri`) and a [Preact](https://preactjs.com) interface on
-the Bugra design system (`src`, see [docs/design/ADDED.md](docs/design/ADDED.md)).
+| Part | What |
+|---|---|
+| `crates/netswitch-core` | Turns the system's reports into numbers, and reads and writes the firewall rules. |
+| `src-tauri` | The [Tauri](https://tauri.app) shell: the window, the monitor thread, settings. |
+| `src` | The interface: TypeScript, [Preact](https://preactjs.com), the Bugra design system ([additions](docs/design/ADDED.md)). |
+| `tests` | The interface in Chromium (`ui`) and the real app on Windows (`app`). |
+
+[CONTRIBUTING.md](CONTRIBUTING.md) has the rules a change keeps, [SECURITY.md](SECURITY.md) how to
+report a weakness.
 
 ## Credits
 
