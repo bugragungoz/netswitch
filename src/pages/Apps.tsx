@@ -14,6 +14,8 @@ import { Icon } from '../components/Icon';
 import { IconButton } from '../components/IconButton';
 import { AppAvatar, EmptyState, PageHeader, SearchBox } from '../components/Misc';
 import { TrafficChart } from '../components/TrafficChart';
+import { Menu } from '../components/Menu';
+import { setBlocked } from '../lib/firewall';
 import { InternetSwitch } from './InternetSwitch';
 
 type SortKey = 'name' | 'down' | 'up' | 'total' | 'connections';
@@ -41,19 +43,20 @@ function SortHeader({ label, k, sort, align, extra }: { label: string; k: SortKe
   );
 }
 
+async function copyPath(app: AppStat) {
+  if (!app.path) return;
+  try {
+    await navigator.clipboard.writeText(app.path);
+    toast(t('common.copied'), { tone: 'ok' });
+  } catch {
+    toast(app.path);
+  }
+}
+
 function AppPanel({ app, onClose }: { app: AppStat; onClose: () => void }) {
   const unit = rateUnit.value;
   const now = snapshot.value?.at ?? Date.now();
   const hosts = connections.value.filter((c) => c.app === app.key).slice(0, 12);
-  const copyPath = async () => {
-    if (!app.path) return;
-    try {
-      await navigator.clipboard.writeText(app.path);
-      toast(t('common.copied'), { tone: 'ok' });
-    } catch {
-      toast(app.path);
-    }
-  };
   return (
     <aside class="detail-panel" aria-label={app.name}>
       <header class="panel-head">
@@ -88,7 +91,7 @@ function AppPanel({ app, onClose }: { app: AppStat; onClose: () => void }) {
               <Button size="sm" icon="folder" onClick={() => void attempt(() => api.revealProgram(app.path!))}>
                 {t('apps.reveal')}
               </Button>
-              <Button size="sm" icon="copy" onClick={() => void copyPath()}>
+              <Button size="sm" icon="copy" onClick={() => void copyPath(app)}>
                 {t('apps.copyPath')}
               </Button>
             </div>
@@ -126,6 +129,7 @@ function AppPanel({ app, onClose }: { app: AppStat; onClose: () => void }) {
 }
 
 export function Apps() {
+  const menu = useSignal<{ key: string; x: number; y: number } | null>(null);
   const sort = useSignal<{ key: SortKey | null; desc: boolean }>({ key: null, desc: true });
   const unit = rateUnit.value;
 
@@ -145,6 +149,7 @@ export function Apps() {
 
   const selected = apps.value.find((a) => a.key === selectedApp.value) ?? null;
   const query = appSearch.value.trim();
+  const target = menu.value ? apps.value.find((a) => a.key === menu.value!.key) : undefined;
 
   return (
     <div class="view">
@@ -186,6 +191,10 @@ export function Apps() {
                 tabIndex={0}
                 aria-selected={a.key === selectedApp.value}
                 onClick={() => (selectedApp.value = a.key === selectedApp.value ? null : a.key)}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  menu.value = { key: a.key, x: e.clientX, y: e.clientY };
+                }}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
@@ -212,6 +221,25 @@ export function Apps() {
           </div>
         )}
         {selected ? <AppPanel app={selected} onClose={() => (selectedApp.value = null)} /> : null}
+        {target ? (
+          <Menu
+            label={t('apps.menu', { name: target.name })}
+            x={menu.value!.x}
+            y={menu.value!.y}
+            onClose={() => (menu.value = null)}
+            items={[
+              {
+                label: t(target.blocked ? 'apps.unblock' : 'apps.block'),
+                disabled: !target.path ? t('apps.noPath') : target.protected && !target.blocked ? t('apps.protectedHint') : undefined,
+                run: () => void setBlocked(target.path!, target.name, !target.blocked),
+              },
+              { label: t('apps.showConnections'), run: () => showConnectionsOf(target.name) },
+              null,
+              { label: t('apps.reveal'), disabled: target.path ? undefined : t('apps.noPath'), run: () => void attempt(() => api.revealProgram(target.path!)) },
+              { label: t('apps.copyPath'), disabled: target.path ? undefined : t('apps.noPath'), run: () => void copyPath(target) },
+            ]}
+          />
+        ) : null}
       </div>
     </div>
   );

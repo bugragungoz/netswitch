@@ -54,12 +54,9 @@ button:disabled { cursor: not-allowed; }
 /* Code and logs stay left to right in every language. */
 pre, code, .ltr { direction: ltr; unicode-bidi: isolate; }
 
-.skip-link {
-  position: absolute; inset-inline-start: -9999px; top: 0; z-index: var(--z-skip);
-  padding: 12px 18px; background: var(--accent); color: var(--on-accent);
-  border-end-end-radius: var(--radius-sm); font-weight: 600; text-decoration: none;
-}
-.skip-link:focus { inset-inline-start: 0; }
+/* The window is a program, not a page: only values worth copying can be selected. */
+body { user-select: none; }
+input, .mono, .update-news { user-select: text; }
 
 /* Scrollbars that match the warm grounds. */
 * { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }

@@ -50,6 +50,8 @@ pub struct Shared {
     /// Set after a firewall change, so the next step reads the rules again.
     #[cfg_attr(not(windows), allow(dead_code))]
     pub refresh_blocklist: AtomicBool,
+    /// Set while netSwitch itself looks for or downloads a new version, which curl does for it.
+    pub updating: AtomicBool,
 }
 
 /// A poisoned lock only means a panic elsewhere; the data is still the last good state.
@@ -63,6 +65,7 @@ impl Shared {
             state: Mutex::new(State::default()),
             settings: Mutex::new(settings),
             refresh_blocklist: AtomicBool::new(false),
+            updating: AtomicBool::new(false),
         }
     }
 
@@ -167,7 +170,11 @@ mod windows {
             }
 
             let now = now_ms();
-            let online = monitor.step(&mut source, now);
+            let mut online = monitor.step(&mut source, now);
+            if shared.updating.load(Ordering::SeqCst) {
+                // Its own download is no news.
+                online.retain(|a| !a.key.ends_with("\\system32\\curl.exe"));
+            }
             for ip in monitor.take_unnamed() {
                 if !(ip.is_loopback() || ip.is_unspecified() || ip.is_multicast()) {
                     let _ = lookups.send(ip);

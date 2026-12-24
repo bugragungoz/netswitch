@@ -1,7 +1,7 @@
 {
   "name": "netswitch",
   "private": true,
-  "version": "0.2.3",
+  "version": "0.3.0",
   "type": "module",
   "description": "See which apps use your network, and switch them off.",
   "license": "MIT",
@@ -23,6 +23,8 @@
     "test:ui": "vite build && node tests/ui/run.mjs",
     "build:test": "tauri build --debug --no-bundle --config tests/app/tauri.test.conf.json",
     "test:app": "npm run build:test && node tests/app/run.mjs",
+    "test:window": "node tests/app/window.mjs",
+    "test:update": "node tests/app/update.mjs",
     "shots": "vite build && node tests/ui/screenshots.mjs",
     "icons": "tauri icon docs/design/icon.svg -o src-tauri/icons",
     "verify": "npm run check:versions && npm run check:locales && npm run lint && npm run typecheck && npm test"

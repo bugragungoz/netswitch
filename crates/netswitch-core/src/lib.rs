@@ -13,6 +13,7 @@ pub mod monitor;
 pub mod net;
 pub mod rules;
 pub mod tables;
+pub mod update;
 
 #[cfg(windows)]
 pub mod windows;

@@ -2,7 +2,7 @@
  * The backend: the Rust commands inside the app, or a simulation with made-up data when the page
  * runs in a plain browser (`npm run dev:web`, the UI tests and the screenshots).
  */
-import type { AppOnline, MonitorState, Settings } from './types';
+import type { AppOnline, MonitorState, Settings, UpdateStatus, WindowAction, WindowState } from './types';
 import { call } from './invoke';
 import { mockApi } from './mock';
 
@@ -21,6 +21,22 @@ export interface Api {
   /** Calls back with apps that reach the internet for the first time; returns an unsubscribe. */
   onAppsOnline(callback: (apps: AppOnline[]) => void): Promise<() => void>;
   notify(title: string, body: string): Promise<void>;
+  windowState(): Promise<WindowState>;
+  onWindowState(callback: (state: WindowState) => void): Promise<() => void>;
+  windowAction(action: WindowAction): Promise<void>;
+  updateStatus(): Promise<UpdateStatus>;
+  onUpdateStatus(callback: (status: UpdateStatus) => void): Promise<() => void>;
+  /** Asks github.com for the latest version; silent ones do not report a failure. */
+  updateAsk(silent: boolean): Promise<void>;
+  updateDownload(): Promise<void>;
+  updateCancel(): Promise<void>;
+  /** Closes netSwitch and starts the new version. */
+  updateInstall(): Promise<void>;
+}
+
+async function on<T>(event: string, callback: (payload: T) => void): Promise<() => void> {
+  const { listen } = await import('@tauri-apps/api/event');
+  return listen<T>(event, (e) => callback(e.payload));
 }
 
 const tauriApi: Api = {
@@ -38,10 +54,16 @@ const tauriApi: Api = {
     const { openUrl } = await import('@tauri-apps/plugin-opener');
     await openUrl(url);
   },
-  async onAppsOnline(callback) {
-    const { listen } = await import('@tauri-apps/api/event');
-    return listen<AppOnline[]>('apps-online', (e) => callback(e.payload));
-  },
+  onAppsOnline: (callback) => on('apps-online', callback),
+  windowState: () => call('window_state'),
+  onWindowState: (callback) => on('window-state', callback),
+  windowAction: (action) => call('window_action', { action }),
+  updateStatus: () => call('update_status'),
+  onUpdateStatus: (callback) => on('update-status', callback),
+  updateAsk: (silent) => call('update_ask', { silent }),
+  updateDownload: () => call('update_download'),
+  updateCancel: () => call('update_cancel'),
+  updateInstall: () => call('update_install'),
   async notify(title, body) {
     const n = await import('@tauri-apps/plugin-notification');
     let granted = await n.isPermissionGranted();

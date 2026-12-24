@@ -2,6 +2,7 @@
 //! rights, which the app asks for when it starts.
 
 pub mod firewall;
+pub mod instance;
 pub mod iphlp;
 pub mod process;
 pub mod reverse;

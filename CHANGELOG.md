@@ -1,6 +1,28 @@
 # Changelog
 
-## 0.2.3
+## [0.3.0] - 2026-12-24
+
+### Added
+
+- A title bar of its own: menu, pages, state, settings and window buttons in one row. The sidebar is gone.
+  Windows' own title bar can be switched back on.
+- Settings open over the window with Ctrl+, and apply at once: 33 themes, the size of the interface, the
+  title bar and filling the screen at the start.
+- An update that asks github.com for a new version, shows what is new, downloads and checks the file, and
+  replaces the program after a click. The question at the start can be switched off.
+- Undo for blocking and unblocking, also with Ctrl+Z. Blocking no longer asks first.
+- A search for commands and settings (Ctrl+K), a list of all keys (F1), full screen (F11), and a menu on
+  the right button for each app.
+- A portable copy that runs without being installed, beside the installer.
+- The window remembers its size and place.
+- A user manual, and the README in Turkish.
+
+### Changed
+
+- The installer is an `.msi` for all users of the PC. If you have 0.2 from the `setup.exe`, uninstall that
+  first; settings and blocked apps stay.
+
+### Fixed
 
 - Switching off an app that had updated itself into a new folder, or whose rule was disabled in Windows
   Firewall, said "blocked" but blocked nothing. It now blocks, and switching one version on leaves the
@@ -12,23 +34,21 @@
 - Closing netSwitch also ends its trace session in Windows.
 - Apps already online when netSwitch starts no longer send a notification each.
 - An error is shown when Explorer, Windows Firewall or a link cannot be opened.
-- Every build now runs the real app on Windows, where its switch has to cut a real program off, and
-  installs and uninstalls the installer.
-- The README is also in Turkish.
+- A second start brings a minimized window back, and says so when the running copy does not answer.
 
-## 0.2.2
+## [0.2.2] - 2026-10-22
 
 - A rule name longer than 220 characters ends in a short hash of the whole name, as AppIntBlocker
   and AppIntBlockerGUI now write it, so two programs whose names agree past the cut get their own
   rules.
 - Screen readers no longer read "check mark" as part of a chosen filter chip's name.
 
-## 0.2.1
+## [0.2.1] - 2026-10-17
 
 - netSwitch has its own icon: the sidebar's switch with a traffic pulse in its track, in the accent
   on a dark tile. The README shows it too.
 
-## 0.2.0
+## [0.2.0] - 2026-10-16
 
 netSwitch is rebuilt as a network monitor with an internet switch for each app. Firewall rules
 stay compatible with AppIntBlocker and AppIntBlockerGUI.
@@ -49,15 +69,15 @@ stay compatible with AppIntBlocker and AppIntBlockerGUI.
 - CI builds the installers on Windows and runs the system tests there; a version bump on master
   publishes a release.
 
-## 0.1.2
+## [0.1.2] - 2026-02-14
 
 - Fixed duplicate network entries, the administrator checks and the traffic graph.
 
-## 0.1.1
+## [0.1.1] - 2026-02-14
 
 - Interface and network monitor fixes.
 
-## 0.1.0
+## [0.1.0] - 2026-02-02
 
 - First version: a Windows Firewall rule manager with application blocking, a network monitor,
   restore points and shortcuts to Windows network tools.

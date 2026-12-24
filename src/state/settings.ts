@@ -3,6 +3,7 @@ import { computed, effect, signal } from '@preact/signals';
 import { api } from '../api';
 import type { Settings } from '../api/types';
 import { setLanguage } from '../i18n';
+import { themeById } from '../lib/themes';
 
 export const settings = signal<Settings | null>(null);
 
@@ -13,10 +14,10 @@ if (typeof matchMedia === 'function') {
   });
 }
 
-export const theme = computed<'dark' | 'light'>(() => {
-  const t = settings.value?.theme ?? 'system';
-  if (t === 'system') return systemDark.value ? 'dark' : 'light';
-  return t;
+/** The id of the theme in use. */
+export const theme = computed(() => {
+  const chosen = settings.value?.theme ?? 'system';
+  return chosen !== 'system' && themeById(chosen) ? chosen : systemDark.value ? 'bugra' : 'bugra-light';
 });
 
 export const rateUnit = computed(() => settings.value?.rateUnit ?? 'bytes');

@@ -12,12 +12,12 @@ use tauri::Manager;
 
 #[derive(Debug, Serialize)]
 pub struct CmdError {
-    code: &'static str,
-    detail: String,
+    pub code: &'static str,
+    pub detail: String,
 }
 
 impl CmdError {
-    fn new(code: &'static str, detail: impl Into<String>) -> Self {
+    pub fn new(code: &'static str, detail: impl Into<String>) -> Self {
         Self {
             code,
             detail: detail.into(),
@@ -25,7 +25,7 @@ impl CmdError {
     }
 }
 
-type CmdResult<T> = Result<T, CmdError>;
+pub type CmdResult<T> = Result<T, CmdError>;
 
 #[tauri::command]
 pub fn get_state(shared: tauri::State<'_, Arc<Shared>>) -> State {
@@ -38,12 +38,21 @@ pub fn get_settings(shared: tauri::State<'_, Arc<Shared>>) -> Settings {
 }
 
 #[tauri::command]
-pub fn set_settings(shared: tauri::State<'_, Arc<Shared>>, settings: Settings) -> CmdResult<Settings> {
-    let mut store = shared.settings();
-    store
-        .save(settings)
-        .map_err(|e| CmdError::new("settings_not_saved", e))?;
-    Ok(store.settings.clone())
+pub fn set_settings(
+    app: tauri::AppHandle,
+    shared: tauri::State<'_, Arc<Shared>>,
+    settings: Settings,
+) -> CmdResult<Settings> {
+    let (before, now) = {
+        let mut store = shared.settings();
+        let before = store.settings.clone();
+        store
+            .save(settings)
+            .map_err(|e| CmdError::new("settings_not_saved", e))?;
+        (before, store.settings.clone())
+    };
+    crate::window::apply(&app, &now, Some(&before));
+    Ok(now)
 }
 
 /// Runs a firewall change off the async runtime: COM calls block.

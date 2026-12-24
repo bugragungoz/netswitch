@@ -2,7 +2,8 @@ import { useComputed } from '@preact/signals';
 import { formatNumber, t } from '../i18n';
 import { formatBytes, formatRate } from '../lib/format';
 import { monitor, onlineApps, openConnections, snapshot } from '../state/monitor';
-import { rateUnit } from '../state/settings';
+import { attempt } from '../lib/attempt';
+import { rateUnit, saveSettings, settings } from '../state/settings';
 import { openApp, page, showConnectionsOf } from '../state/ui';
 import { TrafficChart } from '../components/TrafficChart';
 import { AppAvatar, Note, PageHeader, StatTile } from '../components/Misc';
@@ -22,6 +23,23 @@ function ShareBar({ value, max }: { value: number; max: number }) {
     <span class="share" aria-hidden="true">
       <span class="share-fill" style={{ width: `${pct}%` }} />
     </span>
+  );
+}
+
+/** Once, on the first start. */
+function Tips() {
+  return (
+    <section class="card tips" aria-label={t('tips.title')}>
+      <h2 class="card-title">{t('tips.title')}</h2>
+      <ul>
+        <li>{t('tips.switch')}</li>
+        <li>{t('tips.panel')}</li>
+        <li>{t('tips.stays')}</li>
+      </ul>
+      <Button size="sm" onClick={() => void attempt(() => saveSettings({ tipsSeen: true }))}>
+        {t('tips.gotIt')}
+      </Button>
+    </section>
   );
 }
 
@@ -68,6 +86,8 @@ export function Overview() {
           {t('overview.perAppBody')}
         </Note>
       ) : null}
+
+      {settings.value && !settings.value.tipsSeen ? <Tips /> : null}
 
       <section class="stats" aria-label={t('overview.title')}>
         <StatTile icon="arrowDown" label={t('overview.downloadNow')} value={formatRate(snap?.rate.in ?? 0, unit)} sub={t('overview.totalSince', { amount: unbroken(formatBytes(snap?.total.in ?? 0)) })} />

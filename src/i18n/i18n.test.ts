@@ -8,7 +8,7 @@ describe('t', () => {
     setLanguage('en');
     expect(t('apps.count', { count: 1 })).toBe('1 app');
     expect(t('apps.count', { count: 12 })).toBe('12 apps');
-    expect(t('apps.blockTitle', { name: 'Steam' })).toBe('Block Steam?');
+    expect(t('apps.blocked', { name: 'Steam' })).toBe('Steam is blocked.');
   });
 
   it('writes numbers the way the language does', () => {
@@ -27,6 +27,6 @@ describe('t', () => {
 
   it('leaves a placeholder without a value as it is', () => {
     setLanguage('en');
-    expect(t('apps.blockTitle')).toBe('Block {name}?');
+    expect(t('apps.blocked')).toBe('{name} is blocked.');
   });
 });

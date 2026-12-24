@@ -7,15 +7,16 @@
     "download": "Download",
     "upload": "Upload",
     "search": "Search",
-    "clearSearch": "Clear search"
+    "clearSearch": "Clear search",
+    "undo": "Undo",
+    "done": "Done"
   },
   "nav": {
     "label": "Pages",
     "overview": "Overview",
     "apps": "Apps",
     "connections": "Connections",
-    "blocked": "Blocked",
-    "settings": "Settings"
+    "blocked": "Blocked"
   },
   "time": {
     "never": "never",
@@ -45,7 +46,6 @@
     "noConnection": "Error: the monitor does not answer. {detail}",
     "demo": "Demo data",
     "demoHint": "This page runs in a browser, so it shows a made-up computer.",
-    "version": "netSwitch {version}",
     "github": "netSwitch on GitHub"
   },
   "overview": {
@@ -112,11 +112,11 @@
     "reveal": "Show in Explorer",
     "copyPath": "Copy path",
     "showConnections": "Show connections",
-    "blockTitle": "Block {name}?",
-    "blockBody": "netSwitch adds two Windows Firewall rules, inbound and outbound, for {path}. The app keeps running, without internet. Switch it on again here or on the Blocked page.",
-    "blockConfirm": "Block",
     "blocked": "{name} is blocked.",
-    "unblocked": "{name} has its internet back."
+    "unblocked": "{name} has its internet back.",
+    "block": "Block",
+    "unblock": "Unblock",
+    "menu": "Commands for {name}"
   },
   "connections": {
     "title": "Connections",
@@ -164,10 +164,7 @@
     "unblockAll": "Unblock all",
     "backup": "Back up firewall",
     "openFirewall": "Open Windows Firewall",
-    "unblockTitle": "Unblock {name}?",
-    "unblockBody": "netSwitch removes its {count} firewall rules, and {name} gets its internet access back.",
     "unblockAllTitle": "Unblock all apps?",
-    "unblockAllBody": "netSwitch removes every rule named \"AppBlocker Rule\", {count} in all, also the ones AppIntBlocker added.",
     "unblocked": {
       "one": "Removed {count} rule.",
       "other": "Removed {count} rules."
@@ -175,15 +172,16 @@
     "backupDone": "Firewall saved to {path}",
     "restoreHint": "To restore a backup, run netsh advfirewall import with its path as administrator. It replaces all current rules.",
     "empty": "No app is blocked.",
-    "emptyHint": "Switch an app off on the Apps page and it shows up here."
+    "emptyHint": "Switch an app off on the Apps page and it shows up here.",
+    "appUnblocked": "{name} has its internet back.",
+    "partialTitle": "Unblock {name}?",
+    "partialBody": "netSwitch cannot bring back exactly these {count} firewall rules, so this cannot be undone here.",
+    "unblockAllBody": "{count} rules go, also those AppIntBlocker added. netSwitch cannot bring all of them back exactly, so this cannot be undone here."
   },
   "settings": {
     "title": "Settings",
     "appearance": "Appearance",
     "theme": "Theme",
-    "themeSystem": "Same as Windows",
-    "themeDark": "Dark",
-    "themeLight": "Light",
     "language": "Language",
     "languageSystem": "Same as Windows",
     "units": "Speeds",
@@ -192,14 +190,26 @@
     "notifications": "Notifications",
     "notifyNewApps": "Tell me when an app goes online for the first time",
     "notifyNewAppsHint": "Once per app each time netSwitch runs. Apps already online when it starts are not announced.",
-    "safety": "Safety",
     "dailyBackup": "Back up the firewall before the first change of each day",
     "dailyBackupHint": "Saved in Documents\\netSwitch\\Backups.",
     "about": "About",
-    "aboutBody": "netSwitch shows which apps use your network and blocks the ones you switch off with Windows Firewall rules.",
-    "version": "Version {version}",
-    "source": "Source code on GitHub",
-    "license": "MIT License"
+    "open": "Settings ({key})",
+    "closeHint": "Close (Esc)",
+    "saved": "Saved as you go",
+    "appearanceHint": "How netSwitch looks and what it counts in.",
+    "network": "Network",
+    "networkHint": "What netSwitch tells you, and what it saves before it changes the firewall.",
+    "aboutHint": "The program, its updates and its keys.",
+    "firewall": "Firewall",
+    "moreThemes": "More themes ({count})",
+    "size": "Interface size",
+    "sizeHint": "Ctrl + and Ctrl - too; Ctrl 0 resets",
+    "window": "Window",
+    "ownTitleBar": "Its own title bar",
+    "ownTitleBarHint": "The toolbar moves the window and has its buttons, in the theme's colours; off: the bar of Windows",
+    "fillScreen": "Fill the screen at the start",
+    "fillScreenHint": "Off: the size and place it had last",
+    "languageUnits": "Language and units"
   },
   "notify": {
     "title": "{name} went online",
@@ -214,5 +224,91 @@
     "no_documents_folder": "Error: the Documents folder could not be found.",
     "settings_not_saved": "Error: the settings were not saved. {detail}",
     "internal": "Error: {detail}"
+  },
+  "window": {
+    "minimize": "Minimize",
+    "maximize": "Maximize",
+    "restore": "Restore",
+    "close": "Close",
+    "menu": "netSwitch menu",
+    "live": "Measuring",
+    "totals": "Totals only",
+    "stopped": "Not measuring"
+  },
+  "commands": {
+    "placeholder": "Find a command or a setting",
+    "title": "Find a command",
+    "none": "No command matches \"{query}\".",
+    "settingsOf": "Settings: {section}",
+    "fullscreen": "Full screen",
+    "keys": "All keys",
+    "manual": "User manual",
+    "quit": "Quit",
+    "undo": "Undo the last change",
+    "search": "Search on this page",
+    "pages": "Overview, Apps, Connections, Blocked",
+    "size": "Interface size: larger, smaller, 100 %",
+    "closeTop": "Close what is on top"
+  },
+  "themes": {
+    "system": "Same as Windows",
+    "bugra-light": "Bugra light",
+    "gruvbox-light": "Gruvbox light",
+    "everforest-light": "Everforest light",
+    "solarized-light": "Solarized light",
+    "solarized-dark": "Solarized dark",
+    "tonal-mor": "Tonal purple",
+    "tonal-mor-acik": "Tonal purple light",
+    "tonal-yesil": "Tonal green",
+    "seftali": "Peach",
+    "tunc": "Bronze",
+    "murekkep": "Ink",
+    "ozalit": "Blueprint"
+  },
+  "about": {
+    "full": "network monitor and switch",
+    "version": "Version {version} - MIT license",
+    "what": "Shows which apps use your network, who they talk to and how much, and cuts off the ones you switch off with Windows Firewall rules.",
+    "madeBy": "Made by",
+    "project": "The netSwitch project",
+    "keys": "Keys",
+    "themeCredit": "The colours of the theme {name} come from another project.",
+    "themeSources": "Sources and licenses of the themes",
+    "foot": "Built with Rust, Tauri and Preact. Not affiliated with Microsoft."
+  },
+  "update": {
+    "ask": "Look for a new version",
+    "asking": "Asking github.com...",
+    "newest": "This is the newest version (asked at {time})",
+    "available": "netSwitch {version} is available, from {date}",
+    "download": "Download the update",
+    "page": "Its page",
+    "downloading": "Downloading netSwitch {version}: {got} of {size}",
+    "progress": "Download",
+    "ready": "netSwitch {version} is downloaded and checked",
+    "readyInstalled": "netSwitch closes, Windows installs the new version, then it starts. Your settings and blocked apps stay.",
+    "readyPortable": "netSwitch closes and the new version starts in its place. The old one stays beside it. Your settings and blocked apps stay.",
+    "install": "Close and update",
+    "again": "Try again",
+    "all": "All versions",
+    "atStart": "Look for a new version at the start",
+    "atStartHint": "Asks github.com; nothing is downloaded or installed without you",
+    "status": "{version} is available",
+    "failed": {
+      "offline": "Error: github.com cannot be reached. Is there a connection to the internet?",
+      "refused": "Error: github.com did not give an answer netSwitch understands. Try again in an hour.",
+      "noFile": "Error: the new version has no file netSwitch can check for this copy. Get it from its page.",
+      "corrupt": "Error: the downloaded file is damaged and was deleted. Download it again.",
+      "notWritable": "Error: the file could not be written. Move netSwitch to a folder you can write to, or free some space. {detail}",
+      "install": "Error: the update was not installed ({detail}). netSwitch {version} works as before.",
+      "internal": "Error: {detail}"
+    }
+  },
+  "tips": {
+    "title": "Three things to know",
+    "switch": "The switch beside an app cuts it off the internet at once. Undo gives it back.",
+    "panel": "Click an app to see who it talks to.",
+    "stays": "A blocked app stays blocked after netSwitch closes. The Blocked page lists them all.",
+    "gotIt": "Got it"
   }
 }
