@@ -10,19 +10,8 @@ import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright-core';
+import { launch, sessionRuns, SHOTS, sleep, step, until } from './app.mjs';
 
-if (process.platform !== 'win32') {
-  console.log('The app test needs Windows; skipped.');
-  process.exit(0);
-}
-
-const ROOT = fileURLToPath(new URL('../../', import.meta.url));
-const EXE = path.join(ROOT, 'target', 'debug', 'netswitch.exe');
-const SHOTS = path.join(ROOT, 'test-results', 'app');
-const PORT = 9333; // as in tauri.test.conf.json
-const SESSION = 'netSwitch traffic';
 const PROBES = path.join(process.env.ProgramData ?? 'C:\\ProgramData', 'netswitch-probe');
 // Two versions of one app: the same file and name in two folders.
 const OLD = path.join(PROBES, 'app-1.0.1', 'probe.exe');
@@ -30,13 +19,11 @@ const NEW = path.join(PROBES, 'app-1.0.2', 'probe.exe');
 const DOWNLOAD = 'https://nodejs.org/dist/v22.11.0/node-v22.11.0-x64.msi';
 const DOWNLOAD_HOST = 'nodejs.org';
 
-fs.mkdirSync(SHOTS, { recursive: true });
 for (const probe of [OLD, NEW]) {
   fs.mkdirSync(path.dirname(probe), { recursive: true });
   fs.copyFileSync(path.join(process.env.SystemRoot, 'System32', 'curl.exe'), probe);
 }
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const running = new Set();
 
 /** Downloads slowly, so the app sees a program that stays online for a while. */
@@ -48,55 +35,6 @@ function download(probe) {
 }
 /** Whether the program reaches the internet right now. */
 const reaches = (probe) => spawnSync(probe, ['-s', '-o', 'NUL', '-I', '--max-time', '8', `https://${DOWNLOAD_HOST}/`]).status === 0;
-const sessionRuns = () => spawnSync('logman', ['query', SESSION, '-ets']).status === 0;
-
-async function until(what, check, ms = 20_000) {
-  const end = Date.now() + ms;
-  let last;
-  while (Date.now() < end) {
-    last = await check();
-    if (last) return last;
-    await sleep(300);
-  }
-  throw new Error(`${what}: not within ${ms / 1000} s`);
-}
-
-async function step(name, work) {
-  const from = Date.now();
-  await work();
-  console.log(`ok   | ${name} | ${Date.now() - from} ms`);
-}
-
-/** Starts the app and connects to its window. */
-async function launch() {
-  const app = spawn(EXE, [], { stdio: 'inherit' });
-  let exited = false;
-  app.on('exit', () => (exited = true));
-  await until('the DevTools port', async () => {
-    assert.equal(exited, false, 'the app ended before its window opened');
-    return fetch(`http://127.0.0.1:${PORT}/json/version`).then((r) => r.ok, () => false);
-  }, 60_000);
-  const browser = await chromium.connectOverCDP(`http://127.0.0.1:${PORT}`);
-  const page = await until('the window', () => browser.contexts().flatMap((c) => c.pages()).find((p) => !p.url().startsWith('devtools')));
-  const problems = [];
-  page.on('pageerror', (e) => problems.push(e.message));
-  page.on('console', (m) => {
-    if (m.type() === 'error') problems.push(m.text());
-  });
-  await page.locator('.app').waitFor();
-  return {
-    app,
-    page,
-    problems,
-    state: () => page.evaluate(() => window.__TAURI_INTERNALS__.invoke('get_state')),
-    /** Closes the window as a person does, and waits for the process to end. */
-    async close() {
-      await browser.close().catch(() => {});
-      spawnSync('taskkill', ['/PID', String(app.pid)]);
-      await until('the app to end', () => exited, 15_000);
-    },
-  };
-}
 
 const nav = (page, index) => page.locator('.nav-item').nth(index).click();
 const rowOf = (page, probe) => page.locator('.apps-table .tr').filter({ has: page.locator(`.app-path[title="${probe.replaceAll('\\', '\\\\')}"]`) });
@@ -104,7 +42,6 @@ const isOn = async (page, probe) => (await rowOf(page, probe).getByRole('switch'
 
 async function switchOff(page, probe) {
   await rowOf(page, probe).getByRole('switch').click();
-  await page.locator('[data-confirm]').click();
   await until('the switch to turn off', async () => !(await isOn(page, probe)));
 }
 
@@ -184,13 +121,13 @@ try {
 
   await step('settings survive a restart, and closing ends the trace session', async () => {
     const settings = await page.evaluate(() => window.__TAURI_INTERNALS__.invoke('get_settings'));
-    await page.evaluate((next) => window.__TAURI_INTERNALS__.invoke('set_settings', { settings: next }), { ...settings, language: 'tr', theme: 'light' });
+    await page.evaluate((next) => window.__TAURI_INTERNALS__.invoke('set_settings', { settings: next }), { ...settings, language: 'tr', theme: 'bugra-light' });
     assert.deepEqual(s.problems, []);
     await s.close();
     assert.equal(sessionRuns(), false, 'no trace session is left behind');
     s = await launch();
     await s.page.getByRole('heading', { name: 'Genel bakış' }).waitFor();
-    assert.equal(await s.page.evaluate(() => document.documentElement.dataset.theme), 'light');
+    assert.equal(await s.page.evaluate(() => document.documentElement.dataset.theme), 'bugra-light');
     await s.close();
   });
   s = null;
