@@ -12,6 +12,9 @@ import { InternetSwitch } from './InternetSwitch';
 
 const TOP = 6;
 
+/** Keeps a number and its unit on one line. */
+const unbroken = (amount: string) => amount.replace(' ', '\u00a0');
+
 /** A thin bar for a share of the busiest one; the number beside it carries the value. */
 function ShareBar({ value, max }: { value: number; max: number }) {
   const pct = max > 0 ? Math.max(2, Math.round((value / max) * 100)) : 0;
@@ -67,8 +70,8 @@ export function Overview() {
       ) : null}
 
       <section class="stats" aria-label={t('overview.title')}>
-        <StatTile icon="arrowDown" label={t('overview.downloadNow')} value={formatRate(snap?.rate.in ?? 0, unit)} sub={t('overview.totalSince', { amount: formatBytes(snap?.total.in ?? 0) })} />
-        <StatTile icon="arrowUp" label={t('overview.uploadNow')} value={formatRate(snap?.rate.out ?? 0, unit)} sub={t('overview.totalSince', { amount: formatBytes(snap?.total.out ?? 0) })} />
+        <StatTile icon="arrowDown" label={t('overview.downloadNow')} value={formatRate(snap?.rate.in ?? 0, unit)} sub={t('overview.totalSince', { amount: unbroken(formatBytes(snap?.total.in ?? 0)) })} />
+        <StatTile icon="arrowUp" label={t('overview.uploadNow')} value={formatRate(snap?.rate.out ?? 0, unit)} sub={t('overview.totalSince', { amount: unbroken(formatBytes(snap?.total.out ?? 0)) })} />
         <StatTile icon="apps" label={t('overview.appsOnline')} value={formatNumber(onlineApps.value.length)} />
         <StatTile icon="link" label={t('overview.connections')} value={formatNumber(openConnections.value.length)} />
       </section>
