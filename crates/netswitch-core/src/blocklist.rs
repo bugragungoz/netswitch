@@ -38,6 +38,20 @@ impl Blocklist {
     }
 }
 
+/// Whether a program still needs a block rule in a direction. Only a rule that works for this very
+/// program counts: rule names hold no folder, so a rule with the same name can belong to the
+/// app's previous version (`app-1.0.1\App.exe`), and one switched off in `wf.msc` blocks nothing.
+pub fn needs_rule(rules: &[FirewallRule], program: &str, direction: RuleDirection) -> bool {
+    !rules.iter().any(|r| {
+        r.block
+            && r.enabled
+            && r.direction == direction
+            && r.program
+                .as_deref()
+                .is_some_and(|p| p.to_lowercase() == program.to_lowercase())
+    })
+}
+
 #[derive(Default)]
 struct Group {
     name: String,
@@ -129,6 +143,29 @@ mod tests {
         let list = blocklist(&[allow, disabled, other]);
         assert!(list.apps.is_empty());
         assert!(list.programs.is_empty());
+    }
+
+    #[test]
+    fn only_a_working_rule_for_the_same_program_is_enough() {
+        let old = rule("Chat", "C:\\Chat\\app-1.0.1\\chat.exe", RuleDirection::Outbound);
+        let new = "C:\\Chat\\app-1.0.2\\chat.exe";
+        assert!(needs_rule(std::slice::from_ref(&old), new, RuleDirection::Outbound));
+        assert!(!needs_rule(
+            std::slice::from_ref(&old),
+            "c:\\chat\\APP-1.0.1\\chat.exe",
+            RuleDirection::Outbound
+        ));
+        assert!(needs_rule(
+            std::slice::from_ref(&old),
+            "C:\\Chat\\app-1.0.1\\chat.exe",
+            RuleDirection::Inbound
+        ));
+        let disabled = FirewallRule {
+            program: Some(new.into()),
+            enabled: false,
+            ..old
+        };
+        assert!(needs_rule(&[disabled], new, RuleDirection::Outbound));
     }
 
     #[test]

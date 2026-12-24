@@ -22,8 +22,8 @@ pub trait Source {
     /// Addresses with the names programs looked them up by, since the last call.
     fn take_names(&mut self) -> Vec<(IpAddr, String)>;
     fn sockets(&mut self) -> Result<Vec<Socket>, String>;
-    /// Byte counters of the network adapters, summed.
-    fn adapters(&mut self) -> Result<InOut, String>;
+    /// Byte counters of each network adapter that is up, by its id.
+    fn adapters(&mut self) -> Result<Vec<(u64, InOut)>, String>;
     fn firewall_rules(&mut self) -> Result<Vec<FirewallRule>, String>;
     fn per_app(&self) -> bool;
 }
@@ -46,6 +46,8 @@ where
     blocklist_read_at: Option<u64>,
     last_tick: Option<u64>,
     online: HashSet<String>,
+    first_step: Option<u64>,
+    quiet_ms: u64,
     system_root: String,
     /// The last error of each part that failed, for the status bar.
     pub errors: Vec<String>,
@@ -65,9 +67,18 @@ where
             blocklist_read_at: None,
             last_tick: None,
             online: HashSet::new(),
+            first_step: None,
+            quiet_ms: 0,
             system_root: system_root.to_string(),
             errors: Vec::new(),
         }
+    }
+
+    /// Apps that are online within this time of the first step were running already, so they are
+    /// not reported as new.
+    pub fn with_quiet_start(mut self, ms: u64) -> Self {
+        self.quiet_ms = ms;
+        self
     }
 
     pub fn blocklist(&self) -> &Blocklist {
@@ -94,10 +105,11 @@ where
         self.errors.clear();
         self.aggregator.set_per_app(source.per_app());
         let mut first_online = Vec::new();
+        let announce = now.saturating_sub(*self.first_step.get_or_insert(now)) >= self.quiet_ms;
 
         for transfer in source.take_transfers() {
             let identity = self.resolver.identity(transfer.pid, now);
-            if !is_local_network(transfer.remote.ip()) && self.online.insert(identity.key.clone()) {
+            if !is_local_network(transfer.remote.ip()) && self.online.insert(identity.key.clone()) && announce {
                 first_online.push(NewApp {
                     key: identity.key.clone(),
                     name: identity.name.clone(),
@@ -120,7 +132,7 @@ where
             Err(e) => self.errors.push(format!("sockets: {e}")),
         }
         match source.adapters() {
-            Ok(counters) => self.aggregator.adapters(counters),
+            Ok(counters) => self.aggregator.adapters(&counters),
             Err(e) => self.errors.push(format!("adapters: {e}")),
         }
 
@@ -135,7 +147,8 @@ where
             self.blocklist_read_at = Some(now);
         }
 
-        let elapsed = self.last_tick.map(|t| now.saturating_sub(t)).unwrap_or(1000);
+        // A clock set back gives no interval; a step is a second long.
+        let elapsed = self.last_tick.filter(|t| *t < now).map_or(1000, |t| now - t);
         self.aggregator.tick(now, elapsed);
         self.last_tick = Some(now);
         self.resolver.prune(now);
@@ -183,8 +196,8 @@ mod tests {
                 Ok(self.sockets.clone())
             }
         }
-        fn adapters(&mut self) -> Result<InOut, String> {
-            Ok(self.adapters)
+        fn adapters(&mut self) -> Result<Vec<(u64, InOut)>, String> {
+            Ok(vec![(1, self.adapters)])
         }
         fn firewall_rules(&mut self) -> Result<Vec<FirewallRule>, String> {
             self.rule_reads += 1;
@@ -290,6 +303,32 @@ mod tests {
         assert_eq!(m.step(&mut source, 2_000).len(), 1);
         source.transfers = vec![transfer(10, "1.1.1.1:443", 10)];
         assert!(m.step(&mut source, 3_000).is_empty());
+    }
+
+    #[test]
+    fn apps_already_online_at_the_start_are_not_new() {
+        let mut m = monitor().with_quiet_start(15_000);
+        let mut source = FakeSource {
+            transfers: vec![transfer(10, "1.1.1.1:443", 10)],
+            ..FakeSource::default()
+        };
+        assert!(m.step(&mut source, 1_000).is_empty());
+        source.transfers = vec![transfer(10, "1.1.1.1:443", 10), transfer(20, "1.1.1.1:443", 10)];
+        let new_apps = m.step(&mut source, 16_000);
+        assert_eq!(
+            new_apps.iter().map(|a| a.name.as_str()).collect::<Vec<_>>(),
+            vec!["spooler"]
+        );
+    }
+
+    #[test]
+    fn a_clock_set_back_does_not_blow_up_the_rate() {
+        let mut m = monitor();
+        let mut source = FakeSource::default();
+        m.step(&mut source, 10_000);
+        source.transfers = vec![transfer(10, "1.1.1.1:443", 4000)];
+        m.step(&mut source, 5_000);
+        assert_eq!(m.snapshot(5_000).apps[0].rate.down, 4000);
     }
 
     #[test]

@@ -41,7 +41,11 @@ fn the_udp_table_lists_a_socket_of_this_process() {
 fn adapter_counters_can_be_read() {
     let first = iphlp::adapter_counters().unwrap();
     let second = iphlp::adapter_counters().unwrap();
-    assert!(second.down >= first.down && second.up >= first.up);
+    for (id, now) in &second {
+        if let Some((_, before)) = first.iter().find(|(other, _)| other == id) {
+            assert!(now.down >= before.down && now.up >= before.up);
+        }
+    }
 }
 
 #[test]
@@ -185,6 +189,29 @@ fn blocking_and_unblocking_a_program() {
     assert_eq!(firewall::unblock_program(program).unwrap(), 2);
     let after = firewall::read_rules().unwrap();
     assert!(!after.iter().any(|r| r.program.as_deref() == Some(program)));
+}
+
+#[test]
+#[ignore = "changes the firewall; needs administrator rights; run with --include-ignored on Windows"]
+fn two_versions_of_an_app_are_blocked_and_unblocked_apart() {
+    // The same file and application name in two folders, as an app that updates itself leaves them.
+    let old = "C:\\netswitch-versions\\app-1.0.1\\chat.exe";
+    let new = "C:\\netswitch-versions\\app-1.0.2\\chat.exe";
+    let count = |program: &str| {
+        let rules = firewall::read_rules().unwrap();
+        rules.iter().filter(|r| r.program.as_deref() == Some(program)).count()
+    };
+    let _ = firewall::unblock_program(old);
+    let _ = firewall::unblock_program(new);
+
+    firewall::block(old, "netSwitch versions").unwrap();
+    firewall::block(new, "netSwitch versions").unwrap();
+    assert_eq!((count(old), count(new)), (2, 2));
+
+    assert_eq!(firewall::unblock_program(old).unwrap(), 2);
+    assert_eq!((count(old), count(new)), (0, 2), "the other version stays blocked");
+    assert_eq!(firewall::unblock_application("netSwitch versions").unwrap(), 2);
+    assert_eq!((count(old), count(new)), (0, 0));
 }
 
 #[test]

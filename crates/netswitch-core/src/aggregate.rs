@@ -75,7 +75,7 @@ pub struct Aggregator {
     flows: HashMap<FlowKey, Flow>,
     hosts: HashMap<IpAddr, String>,
     requested_names: HashSet<IpAddr>,
-    adapter_last: Option<InOut>,
+    adapter_last: Option<HashMap<u64, InOut>>,
     adapter_tick: Option<InOut>,
     total: InOut,
     rate: InOut,
@@ -153,6 +153,11 @@ impl Aggregator {
             flow.state = None;
         }
         for (identity, socket) in sockets {
+            // Windows gives connections in TIME_WAIT to process 0: they stay with the app that had them.
+            if socket.pid == 0 {
+                self.observe_ownerless(socket);
+                continue;
+            }
             let app = self.app(identity, now);
             app.pids.insert(socket.pid);
             let remote = socket.remote.filter(|r| !r.ip().is_unspecified() && r.port() != 0);
@@ -178,18 +183,42 @@ impl Aggregator {
         }
     }
 
-    /// The byte counters of the network adapters, summed. They only grow, except when an adapter
-    /// goes away; then the next reading starts over from the new sum.
-    pub fn adapters(&mut self, counters: InOut) {
-        if let Some(last) = self.adapter_last {
-            if counters.down >= last.down && counters.up >= last.up {
-                let delta = InOut::new(counters.down - last.down, counters.up - last.up);
-                let tick = self.adapter_tick.get_or_insert_with(InOut::default);
-                tick.down += delta.down;
-                tick.up += delta.up;
+    /// A socket no process owns any more: marks the connection it belonged to, if that is known.
+    fn observe_ownerless(&mut self, socket: &Socket) {
+        let Some(remote) = socket.remote else { return };
+        let remote_ip = canonical(remote.ip());
+        let known = self.flows.iter_mut().find(|(key, _)| {
+            key.protocol == socket.protocol
+                && key.local_port == socket.local.port()
+                && key.remote_port == remote.port()
+                && key.remote_ip == remote_ip
+        });
+        if let Some((_, flow)) = known {
+            flow.open = true;
+            flow.state = socket.state;
+        }
+    }
+
+    /// The byte counters of each network adapter that is up, by its id. Only what an adapter
+    /// counted between two readings is traffic: one that comes back (Wi-Fi after a drop or sleep)
+    /// brings its old count along, which must not show up as a burst. With no adapter to read, the
+    /// total stays the sum of the apps.
+    pub fn adapters(&mut self, counters: &[(u64, InOut)]) {
+        if counters.is_empty() {
+            self.adapter_last = None;
+            return;
+        }
+        if let Some(last) = &self.adapter_last {
+            let tick = self.adapter_tick.get_or_insert_with(InOut::default);
+            for (id, now) in counters {
+                let Some(before) = last.get(id) else { continue };
+                if now.down >= before.down && now.up >= before.up {
+                    tick.down += now.down - before.down;
+                    tick.up += now.up - before.up;
+                }
             }
         }
-        self.adapter_last = Some(counters);
+        self.adapter_last = Some(counters.iter().copied().collect());
     }
 
     /// The name an address answered to: the name an app asked DNS for, or a reverse DNS name.
@@ -242,6 +271,14 @@ impl Aggregator {
         self.flows.retain(|_, flow| {
             flow.open
                 || flow
+                    .last_active
+                    .is_some_and(|t| now.saturating_sub(t) < CLOSED_VISIBLE_MS)
+        });
+        // Processes that ended before their program could be read would pile up as "Process 1234".
+        self.apps.retain(|_, app| {
+            app.identity.path.is_some()
+                || !app.pids.is_empty()
+                || app
                     .last_active
                     .is_some_and(|t| now.saturating_sub(t) < CLOSED_VISIBLE_MS)
         });
@@ -437,7 +474,7 @@ mod tests {
     #[test]
     fn adapter_counters_give_the_total_rate() {
         let mut agg = Aggregator::new(false);
-        agg.adapters(InOut::new(1_000_000, 50_000));
+        agg.adapters(&[(1, InOut::new(1_000_000, 50_000))]);
         agg.tick(1_000, 1_000);
         assert_eq!(
             agg.snapshot(1_000, &never_blocked, &never_blocked).rate,
@@ -445,20 +482,20 @@ mod tests {
             "the first reading is only a baseline"
         );
 
-        agg.adapters(InOut::new(1_250_000, 60_000));
+        agg.adapters(&[(1, InOut::new(1_250_000, 60_000))]);
         agg.tick(2_000, 1_000);
         let snap = agg.snapshot(2_000, &never_blocked, &never_blocked);
         assert_eq!(snap.rate, InOut::new(250_000, 10_000));
         assert_eq!(snap.total, InOut::new(250_000, 10_000));
 
         // An adapter went away: the sum dropped. That reading is a new baseline, not negative traffic.
-        agg.adapters(InOut::new(100, 100));
+        agg.adapters(&[(1, InOut::new(100, 100))]);
         agg.tick(3_000, 1_000);
         assert_eq!(
             agg.snapshot(3_000, &never_blocked, &never_blocked).rate,
             InOut::default()
         );
-        agg.adapters(InOut::new(1100, 600));
+        agg.adapters(&[(1, InOut::new(1100, 600))]);
         agg.tick(4_000, 1_000);
         assert_eq!(
             agg.snapshot(4_000, &never_blocked, &never_blocked).rate,
@@ -662,5 +699,85 @@ mod tests {
             agg.snapshot(0, &never_blocked, &never_blocked).apps[0].name,
             "Google Chrome"
         );
+    }
+
+    #[test]
+    fn an_adapter_that_comes_back_brings_no_burst() {
+        let mut agg = Aggregator::new(true);
+        let wifi = |down| (1, InOut::new(down, 0));
+        let cable = |down| (2, InOut::new(down, 0));
+        agg.adapters(&[wifi(50_000_000_000), cable(100)]);
+        agg.tick(1_000, 1_000);
+        agg.adapters(&[cable(300)]); // Wi-Fi dropped
+        agg.tick(2_000, 1_000);
+        agg.adapters(&[wifi(50_000_000_500), cable(400)]); // and is back, with its old count
+        agg.tick(3_000, 1_000);
+        agg.adapters(&[wifi(50_000_001_500), cable(400)]);
+        agg.tick(4_000, 1_000);
+        let snap = agg.snapshot(4_000, &never_blocked, &never_blocked);
+        assert_eq!(
+            snap.history.iter().map(|h| h.down).collect::<Vec<_>>(),
+            vec![0, 200, 100, 1000]
+        );
+        assert_eq!(snap.total.down, 1300);
+    }
+
+    #[test]
+    fn without_an_adapter_the_total_is_the_sum_of_the_apps() {
+        let mut agg = Aggregator::new(true);
+        for second in 1..=2 {
+            agg.record(
+                &app("C:\\a.exe"),
+                &transfer(1, Direction::In, 700, "1.1.1.1:443"),
+                second * 1_000,
+            );
+            agg.adapters(&[]);
+            agg.tick(second * 1_000, 1_000);
+        }
+        assert_eq!(agg.snapshot(2_000, &never_blocked, &never_blocked).rate.down, 700);
+    }
+
+    #[test]
+    fn a_connection_in_time_wait_stays_with_its_app() {
+        let mut agg = Aggregator::new(true);
+        let chrome = app("C:\\Chrome\\chrome.exe");
+        agg.record(&chrome, &transfer(10, Direction::In, 10, "142.250.1.1:443"), 1_000);
+        let ended = |local, remote| {
+            let state = Some(TcpState::TimeWait);
+            (
+                AppIdentity::unknown(0),
+                socket(0, Protocol::Tcp, local, Some(remote), state),
+            )
+        };
+        agg.observe(
+            &[
+                ended("192.168.1.10:50000", "142.250.1.1:443"),
+                ended("192.168.1.10:50001", "9.9.9.9:443"),
+            ],
+            1_000,
+        );
+        agg.tick(1_000, 1_000);
+        let snap = agg.snapshot(1_000, &never_blocked, &never_blocked);
+        assert_eq!(snap.apps.len(), 1, "no System Idle Process: {:?}", snap.apps);
+        assert_eq!(snap.connections.len(), 1);
+        assert_eq!(snap.connections[0].app_name, "chrome");
+        assert_eq!(snap.connections[0].state, Some(TcpState::TimeWait));
+    }
+
+    #[test]
+    fn ended_processes_without_a_program_are_forgotten() {
+        let mut agg = Aggregator::new(true);
+        agg.record(
+            &AppIdentity::unknown(77),
+            &transfer(77, Direction::In, 10, "1.1.1.1:443"),
+            0,
+        );
+        agg.record(&app("C:\\a.exe"), &transfer(1, Direction::In, 10, "1.1.1.1:443"), 0);
+        agg.observe(&[], 0);
+        agg.tick(1_000, 1_000);
+        assert_eq!(agg.snapshot(1_000, &never_blocked, &never_blocked).apps.len(), 2);
+        agg.tick(CLOSED_VISIBLE_MS, 1_000);
+        let snap = agg.snapshot(CLOSED_VISIBLE_MS, &never_blocked, &never_blocked);
+        assert_eq!(snap.apps.iter().map(|a| a.name.as_str()).collect::<Vec<_>>(), vec!["a"]);
     }
 }

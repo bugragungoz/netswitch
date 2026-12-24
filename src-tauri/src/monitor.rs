@@ -109,6 +109,9 @@ mod windows {
     use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
     use tauri::{AppHandle, Emitter};
 
+    /// Apps online this soon after the start were running before netSwitch: no notification each.
+    const QUIET_START_MS: u64 = 15_000;
+
     fn now_ms() -> u64 {
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -148,7 +151,8 @@ mod windows {
         let system_root = std::env::var("SystemRoot").unwrap_or_else(|_| "C:\\Windows".into());
         let mut monitor = Monitor::new(source.per_app(), &system_root, process::program_path, |path: &str| {
             process::file_description(path)
-        });
+        })
+        .with_quiet_start(QUIET_START_MS);
         let (lookups, found) = reverse_dns();
 
         loop {

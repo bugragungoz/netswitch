@@ -38,6 +38,12 @@ pub fn run() {
             commands::reveal_program,
             commands::open_firewall_console,
         ])
-        .run(tauri::generate_context!())
-        .expect("netSwitch could not start");
+        .build(tauri::generate_context!())
+        .expect("netSwitch could not start")
+        .run(|_app, event| {
+            if let tauri::RunEvent::Exit = event {
+                #[cfg(windows)]
+                netswitch_core::windows::traffic::stop_session();
+            }
+        });
 }

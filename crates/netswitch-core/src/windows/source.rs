@@ -45,7 +45,7 @@ impl Source for WindowsSource {
         iphlp::sockets().map_err(|e| e.to_string())
     }
 
-    fn adapters(&mut self) -> Result<InOut, String> {
+    fn adapters(&mut self) -> Result<Vec<(u64, InOut)>, String> {
         iphlp::adapter_counters().map_err(|e| e.to_string())
     }
 
