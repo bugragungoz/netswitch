@@ -5,7 +5,7 @@
  * The traffic follows simple patterns with seeded noise, so screenshots look the same each time.
  */
 import type { Api } from './index';
-import type { AppOnline, AppStat, BlockedApp, ConnectionStat, InOut, MonitorState, Protocol, Settings } from './types';
+import type { AppOnline, AppStat, BlockedApp, ConnectionStat, InOut, MonitorState, Protocol, Settings, UpdateStatus, WindowState } from './types';
 
 interface Host {
   ip: string;
@@ -239,7 +239,7 @@ function state(): MonitorState {
 }
 
 const SETTINGS_KEY = 'netswitch-demo-settings';
-const DEFAULT_SETTINGS: Settings = { theme: 'system', language: 'system', notifyNewApps: true, dailyBackup: true, rateUnit: 'bytes' };
+const DEFAULT_SETTINGS: Settings = { theme: 'system', language: 'system', notifyNewApps: true, dailyBackup: true, rateUnit: 'bytes', interfaceSize: 100, ownTitleBar: true, fillScreen: true, checkUpdates: true, tipsSeen: false };
 
 function readSettings(): Settings {
   try {
@@ -249,6 +249,21 @@ function readSettings(): Settings {
     return DEFAULT_SETTINGS;
   }
 }
+
+let demoWindow: WindowState = { maximized: true, fullscreen: false, focused: true };
+let windowChanged: (state: WindowState) => void = () => {};
+
+/** `?update=new`, `corrupt` or `offline` plays that course of an update. */
+const demoUpdate = new URLSearchParams(location.search).get('update');
+let updateChanged: (status: UpdateStatus) => void = () => {};
+let cancelled = false;
+const NEW_VERSION = {
+  state: 'available' as const, version: '9.9.9', date: '2027-01-10',
+  news: [
+    { title: 'Added', items: ['An example of a line that says what is new.'] },
+    { title: 'Fixed', items: ['What went wrong before, and where.'] },
+  ],
+};
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -318,4 +333,46 @@ export const mockApi: Api = {
     return () => clearTimeout(timer);
   },
   async notify() {},
+  async windowState() {
+    return demoWindow;
+  },
+  async onWindowState(callback) {
+    windowChanged = callback;
+    return () => {};
+  },
+  async windowAction(action) {
+    if (action === 'fullscreen') demoWindow = { ...demoWindow, fullscreen: !demoWindow.fullscreen };
+    else if (action === 'maximize') demoWindow = demoWindow.fullscreen ? { ...demoWindow, fullscreen: false } : { ...demoWindow, maximized: !demoWindow.maximized };
+    windowChanged(demoWindow);
+  },
+  async updateStatus() {
+    return { state: 'notAsked' };
+  },
+  async onUpdateStatus(callback) {
+    updateChanged = callback;
+    return () => {};
+  },
+  async updateAsk(silent) {
+    if (demoUpdate === 'offline') {
+      updateChanged(silent ? { state: 'notAsked' } : { state: 'failed', code: 'offline', detail: '' });
+      return;
+    }
+    updateChanged({ state: 'asking' });
+    await wait(150);
+    updateChanged(demoUpdate ? NEW_VERSION : { state: 'newest', askedAt: Date.now() });
+  },
+  async updateDownload() {
+    cancelled = false;
+    const size = 5_300_000;
+    for (let got = 0; got < size; got += 400_000) {
+      updateChanged({ state: 'downloading', version: NEW_VERSION.version, got, size });
+      await wait(100);
+      if (cancelled) return updateChanged(NEW_VERSION);
+    }
+    updateChanged(demoUpdate === 'corrupt' ? { state: 'failed', code: 'corrupt', detail: '' } : { state: 'ready', version: NEW_VERSION.version, installed: true });
+  },
+  async updateCancel() {
+    cancelled = true;
+  },
+  async updateInstall() {},
 };

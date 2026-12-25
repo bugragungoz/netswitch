@@ -1,0 +1,35 @@
+name: Something is wrong / Bir şey yanlış
+description: The app does something it should not. / Uygulama yanlış bir şey yapıyor.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Türkçe veya İngilizce yazabilirsiniz. Ekran görüntüsünde bağlandığınız adresler görünebilir; paylaşmadan önce bakın.
+        Write in Turkish or English. A screenshot can show the hosts you connect to; look before you share it.
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do, and what happened? / Ne yaptınız, ne oldu?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect? / Ne olmasını bekliyordunuz?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: netSwitch version (bottom right) / netSwitch sürümü (sağ altta)
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version / Windows sürümü
+  - type: input
+    id: other
+    attributes:
+      label: VPN, antivirus or another firewall / VPN, antivirüs ya da başka bir güvenlik duvarı

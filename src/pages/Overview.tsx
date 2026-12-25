@@ -1,8 +1,10 @@
 import { useComputed } from '@preact/signals';
 import { formatNumber, t } from '../i18n';
 import { formatBytes, formatRate } from '../lib/format';
-import { monitor, onlineApps, openConnections, snapshot } from '../state/monitor';
-import { rateUnit } from '../state/settings';
+import { apps, monitor, onlineApps, openConnections, snapshot } from '../state/monitor';
+import { attempt } from '../lib/attempt';
+import { useSteady } from '../lib/steady';
+import { rateUnit, saveSettings, settings } from '../state/settings';
 import { openApp, page, showConnectionsOf } from '../state/ui';
 import { TrafficChart } from '../components/TrafficChart';
 import { AppAvatar, Note, PageHeader, StatTile } from '../components/Misc';
@@ -11,6 +13,9 @@ import { Icon } from '../components/Icon';
 import { InternetSwitch } from './InternetSwitch';
 
 const TOP = 6;
+
+/** Keeps a number and its unit on one line. */
+const unbroken = (amount: string) => amount.replace(' ', '\u00a0');
 
 /** A thin bar for a share of the busiest one; the number beside it carries the value. */
 function ShareBar({ value, max }: { value: number; max: number }) {
@@ -22,12 +27,29 @@ function ShareBar({ value, max }: { value: number; max: number }) {
   );
 }
 
+/** Once, on the first start. */
+function Tips() {
+  return (
+    <section class="card tips" aria-label={t('tips.title')}>
+      <h2 class="card-title">{t('tips.title')}</h2>
+      <ul>
+        <li>{t('tips.switch')}</li>
+        <li>{t('tips.panel')}</li>
+        <li>{t('tips.stays')}</li>
+      </ul>
+      <Button size="sm" onClick={() => void attempt(() => saveSettings({ tipsSeen: true }))}>
+        {t('tips.gotIt')}
+      </Button>
+    </section>
+  );
+}
+
 export function Overview() {
   const snap = snapshot.value;
   const state = monitor.value;
   const unit = rateUnit.value;
 
-  const busiestApps = useComputed(() => onlineApps.value.slice(0, TOP));
+  const { rows: busiestApps, hold } = useSteady({ all: () => apps.value, list: () => onlineApps.value, keyOf: (a) => a.key, limit: TOP });
   const busiestHosts = useComputed(() => {
     const byHost = new Map<string, { name: string; host: string | null; ip: string; apps: Set<string>; rate: number; down: number; up: number }>();
     for (const c of openConnections.value) {
@@ -54,7 +76,7 @@ export function Overview() {
     );
   }
 
-  const appMax = busiestApps.value[0] ? busiestApps.value[0].rate.in + busiestApps.value[0].rate.out : 0;
+  const appMax = Math.max(0, ...busiestApps.value.map((a) => a.rate.in + a.rate.out));
   const hostMax = busiestHosts.value[0]?.rate ?? 0;
 
   return (
@@ -66,9 +88,11 @@ export function Overview() {
         </Note>
       ) : null}
 
+      {settings.value && !settings.value.tipsSeen ? <Tips /> : null}
+
       <section class="stats" aria-label={t('overview.title')}>
-        <StatTile icon="arrowDown" label={t('overview.downloadNow')} value={formatRate(snap?.rate.in ?? 0, unit)} sub={t('overview.totalSince', { amount: formatBytes(snap?.total.in ?? 0) })} />
-        <StatTile icon="arrowUp" label={t('overview.uploadNow')} value={formatRate(snap?.rate.out ?? 0, unit)} sub={t('overview.totalSince', { amount: formatBytes(snap?.total.out ?? 0) })} />
+        <StatTile icon="arrowDown" label={t('overview.downloadNow')} value={formatRate(snap?.rate.in ?? 0, unit)} sub={t('overview.totalSince', { amount: unbroken(formatBytes(snap?.total.in ?? 0)) })} />
+        <StatTile icon="arrowUp" label={t('overview.uploadNow')} value={formatRate(snap?.rate.out ?? 0, unit)} sub={t('overview.totalSince', { amount: unbroken(formatBytes(snap?.total.out ?? 0)) })} />
         <StatTile icon="apps" label={t('overview.appsOnline')} value={formatNumber(onlineApps.value.length)} />
         <StatTile icon="link" label={t('overview.connections')} value={formatNumber(openConnections.value.length)} />
       </section>
@@ -89,7 +113,7 @@ export function Overview() {
           {busiestApps.value.length === 0 ? (
             <p class="muted card-empty">{t('overview.quiet')}</p>
           ) : (
-            <ul class="rank-list">
+            <ul class="rank-list" {...hold}>
               {busiestApps.value.map((a) => (
                 <li key={a.key} class="rank-row">
                   <button type="button" class="rank-main" onClick={() => openApp(a.key)}>

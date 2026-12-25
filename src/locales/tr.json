@@ -7,15 +7,16 @@
     "download": "İndirme",
     "upload": "Yükleme",
     "search": "Ara",
-    "clearSearch": "Aramayı temizle"
+    "clearSearch": "Aramayı temizle",
+    "undo": "Geri al",
+    "done": "Bitti"
   },
   "nav": {
     "label": "Sayfalar",
     "overview": "Genel bakış",
     "apps": "Uygulamalar",
     "connections": "Bağlantılar",
-    "blocked": "Engellenenler",
-    "settings": "Ayarlar"
+    "blocked": "Engellenenler"
   },
   "time": {
     "never": "hiç",
@@ -45,7 +46,6 @@
     "noConnection": "Hata: izleyici yanıt vermiyor. {detail}",
     "demo": "Örnek veri",
     "demoHint": "Bu sayfa tarayıcıda çalışıyor, bu yüzden uydurma bir bilgisayar gösteriyor.",
-    "version": "netSwitch {version}",
     "github": "GitHub'da netSwitch"
   },
   "overview": {
@@ -112,11 +112,11 @@
     "reveal": "Gezgin'de göster",
     "copyPath": "Yolu kopyala",
     "showConnections": "Bağlantıları göster",
-    "blockTitle": "{name} engellensin mi?",
-    "blockBody": "netSwitch {path} için gelen ve giden yönde iki Windows Güvenlik Duvarı kuralı ekler. Uygulama çalışmaya devam eder, ama internetsiz. Buradan ya da Engellenenler sayfasından yeniden açabilirsiniz.",
-    "blockConfirm": "Engelle",
     "blocked": "{name} engellendi.",
-    "unblocked": "{name} internetine kavuştu."
+    "unblocked": "{name} internetine kavuştu.",
+    "block": "Engelle",
+    "unblock": "Engeli kaldır",
+    "menu": "{name} için komutlar"
   },
   "connections": {
     "title": "Bağlantılar",
@@ -164,10 +164,7 @@
     "unblockAll": "Tüm engelleri kaldır",
     "backup": "Güvenlik duvarını yedekle",
     "openFirewall": "Windows Güvenlik Duvarı'nı aç",
-    "unblockTitle": "{name} engeli kaldırılsın mı?",
-    "unblockBody": "netSwitch {count} güvenlik duvarı kuralını siler ve {name} internet erişimine kavuşur.",
     "unblockAllTitle": "Tüm uygulamaların engeli kaldırılsın mı?",
-    "unblockAllBody": "netSwitch \"AppBlocker Rule\" adlı tüm kuralları, toplam {count} kuralı siler; AppIntBlocker'ın eklediklerini de.",
     "unblocked": {
       "one": "{count} kural silindi.",
       "other": "{count} kural silindi."
@@ -175,15 +172,16 @@
     "backupDone": "Güvenlik duvarı şuraya kaydedildi: {path}",
     "restoreHint": "Bir yedeği geri yüklemek için yönetici olarak netsh advfirewall import komutunu yedeğin yoluyla çalıştırın. Mevcut tüm kuralların yerini alır.",
     "empty": "Engellenen uygulama yok.",
-    "emptyHint": "Uygulamalar sayfasında bir uygulamayı kapatın, burada görünür."
+    "emptyHint": "Uygulamalar sayfasında bir uygulamayı kapatın, burada görünür.",
+    "appUnblocked": "{name} yeniden internete çıkabiliyor.",
+    "partialTitle": "{name} engeli kaldırılsın mı?",
+    "partialBody": "netSwitch bu {count} güvenlik duvarı kuralını aynen geri getiremez, bu yüzden buradan geri alınamaz.",
+    "unblockAllBody": "{count} kural kalkar, AppIntBlocker'ın ekledikleri de. netSwitch hepsini aynen geri getiremez, bu yüzden buradan geri alınamaz."
   },
   "settings": {
     "title": "Ayarlar",
     "appearance": "Görünüm",
     "theme": "Tema",
-    "themeSystem": "Windows ile aynı",
-    "themeDark": "Koyu",
-    "themeLight": "Açık",
     "language": "Dil",
     "languageSystem": "Windows ile aynı",
     "units": "Hızlar",
@@ -191,15 +189,27 @@
     "unitBits": "Bit (Mbit/s)",
     "notifications": "Bildirimler",
     "notifyNewApps": "Bir uygulama ilk kez çevrimiçi olduğunda haber ver",
-    "notifyNewAppsHint": "netSwitch her açıldığında, uygulama başına bir kez.",
-    "safety": "Güvenlik",
+    "notifyNewAppsHint": "netSwitch her açıldığında, uygulama başına bir kez. Açılışta zaten çevrimiçi olan uygulamalar bildirilmez.",
     "dailyBackup": "Her günün ilk değişikliğinden önce güvenlik duvarını yedekle",
     "dailyBackupHint": "Belgeler\\netSwitch\\Backups klasörüne kaydedilir.",
     "about": "Hakkında",
-    "aboutBody": "netSwitch ağınızı hangi uygulamaların kullandığını gösterir ve kapattıklarınızı Windows Güvenlik Duvarı kurallarıyla engeller.",
-    "version": "Sürüm {version}",
-    "source": "GitHub'da kaynak kodu",
-    "license": "MIT Lisansı"
+    "open": "Ayarlar ({key})",
+    "closeHint": "Kapat (Esc)",
+    "saved": "Değişiklikler hemen saklanır",
+    "appearanceHint": "netSwitch'in görünüşü ve kullandığı birimler.",
+    "network": "Ağ",
+    "networkHint": "netSwitch'in ne haber vereceği ve güvenlik duvarını değiştirmeden önce neyi saklayacağı.",
+    "aboutHint": "Program, güncellemeleri ve tuşları.",
+    "firewall": "Güvenlik duvarı",
+    "moreThemes": "Diğer temalar ({count})",
+    "size": "Arayüz boyutu",
+    "sizeHint": "Ctrl + ve Ctrl - ile de olur; Ctrl 0 sıfırlar",
+    "window": "Pencere",
+    "ownTitleBar": "Kendi başlık çubuğu",
+    "ownTitleBarHint": "Araç çubuğu pencereyi taşır ve düğmelerini tema renklerinde gösterir; kapalıyken: Windows'un çubuğu",
+    "fillScreen": "Açılışta ekranı kapla",
+    "fillScreenHint": "Kapalıyken: en son kullanılan boyut ve yer",
+    "languageUnits": "Dil ve birimler"
   },
   "notify": {
     "title": "{name} çevrimiçi oldu",
@@ -214,5 +224,91 @@
     "no_documents_folder": "Hata: Belgeler klasörü bulunamadı.",
     "settings_not_saved": "Hata: ayarlar kaydedilmedi. {detail}",
     "internal": "Hata: {detail}"
+  },
+  "window": {
+    "minimize": "Simge durumuna küçült",
+    "maximize": "Ekranı kapla",
+    "restore": "Önceki boyut",
+    "close": "Kapat",
+    "menu": "netSwitch menüsü",
+    "live": "Ölçüyor",
+    "totals": "Yalnızca toplam",
+    "stopped": "Ölçmüyor"
+  },
+  "commands": {
+    "placeholder": "Komut ya da ayar ara",
+    "title": "Komut ara",
+    "none": "\"{query}\" ile eşleşen komut yok.",
+    "settingsOf": "Ayarlar: {section}",
+    "fullscreen": "Tam ekran",
+    "keys": "Tüm tuşlar",
+    "manual": "Kullanım kılavuzu",
+    "quit": "Çıkış",
+    "undo": "Son değişikliği geri al",
+    "search": "Bu sayfada ara",
+    "pages": "Genel bakış, Uygulamalar, Bağlantılar, Engellenenler",
+    "size": "Arayüz boyutu: büyük, küçük, %100",
+    "closeTop": "En üsttekini kapat"
+  },
+  "themes": {
+    "system": "Windows ile aynı",
+    "bugra-light": "Bugra açık",
+    "gruvbox-light": "Gruvbox açık",
+    "everforest-light": "Everforest açık",
+    "solarized-light": "Solarized açık",
+    "solarized-dark": "Solarized koyu",
+    "tonal-mor": "Tonal mor",
+    "tonal-mor-acik": "Tonal mor açık",
+    "tonal-yesil": "Tonal yeşil",
+    "seftali": "Şeftali",
+    "tunc": "Tunç",
+    "murekkep": "Mürekkep",
+    "ozalit": "Ozalit"
+  },
+  "about": {
+    "full": "ağ izleyici ve anahtarı",
+    "version": "Sürüm {version} - MIT lisansı",
+    "what": "Hangi uygulamaların ağı kullandığını, kimle ve ne kadar konuştuğunu gösterir; kapattıklarını Windows Güvenlik Duvarı kurallarıyla internetten keser.",
+    "madeBy": "Yapan",
+    "project": "netSwitch projesi",
+    "keys": "Tuşlar",
+    "themeCredit": "{name} temasının renkleri başka bir projeden gelir.",
+    "themeSources": "Temaların kaynakları ve lisansları",
+    "foot": "Rust, Tauri ve Preact ile yapıldı. Microsoft ile bağlantılı değildir."
+  },
+  "update": {
+    "ask": "Yeni sürüm ara",
+    "asking": "github.com'a soruluyor...",
+    "newest": "Bu en yeni sürüm (sorulduğu saat: {time})",
+    "available": "netSwitch {version} çıktı, tarihi {date}",
+    "download": "Güncellemeyi indir",
+    "page": "Sayfası",
+    "downloading": "netSwitch {version} iniyor: {got} / {size}",
+    "progress": "İndirme",
+    "ready": "netSwitch {version} indirildi ve denetlendi",
+    "readyInstalled": "netSwitch kapanır, Windows yeni sürümü kurar, sonra yeni sürüm açılır. Ayarlarınız ve engellenen uygulamalar kalır.",
+    "readyPortable": "netSwitch kapanır, yerine yeni sürüm açılır. Eskisi yanında durur. Ayarlarınız ve engellenen uygulamalar kalır.",
+    "install": "Kapat ve güncelle",
+    "again": "Yeniden dene",
+    "all": "Tüm sürümler",
+    "atStart": "Açılışta yeni sürüm ara",
+    "atStartHint": "github.com'a sorar; siz istemeden hiçbir şey inmez ve kurulmaz",
+    "status": "{version} çıktı",
+    "failed": {
+      "offline": "Hata: github.com'a ulaşılamıyor. İnternet bağlantısı var mı?",
+      "refused": "Hata: github.com'un yanıtı anlaşılamadı. Bir saat sonra yeniden deneyin.",
+      "noFile": "Hata: yeni sürümde bu kopya için denetlenebilen bir dosya yok. Sayfasından indirebilirsiniz.",
+      "corrupt": "Hata: inen dosya bozuktu ve silindi. Yeniden indirin.",
+      "notWritable": "Hata: dosya yazılamadı. netSwitch'i yazabildiğiniz bir klasöre taşıyın ya da yer açın. {detail}",
+      "install": "Hata: güncelleme kurulmadı ({detail}). netSwitch {version} eskisi gibi çalışıyor.",
+      "internal": "Hata: {detail}"
+    }
+  },
+  "tips": {
+    "title": "Bilinmesi gereken üç şey",
+    "switch": "Uygulamanın yanındaki anahtar internetini hemen keser. Geri al düğmesi geri verir.",
+    "panel": "Kiminle konuştuğunu görmek için uygulamaya tıklayın.",
+    "stays": "Engellenen uygulama netSwitch kapanınca da engelli kalır. Hepsi Engellenenler sayfasında durur.",
+    "gotIt": "Anladım"
   }
 }

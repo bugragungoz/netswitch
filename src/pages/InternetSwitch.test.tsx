@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/preact';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppStat } from '../api/types';
 import { setLanguage } from '../i18n';
-import { confirmQueue } from '../state/dialogs';
+import { runLastAction, toasts } from '../state/toasts';
 import { InternetSwitch } from './InternetSwitch';
 
 const setAppBlocked = vi.fn(async () => {});
@@ -32,36 +32,36 @@ function app(over: Partial<AppStat> = {}): AppStat {
 beforeEach(() => {
   setLanguage('en');
   setAppBlocked.mockClear();
-  confirmQueue.value = [];
+  toasts.value = [];
 });
 
 describe('InternetSwitch', () => {
-  it('asks before blocking and does nothing when the answer is no', async () => {
+  it('blocks at once and offers to undo it', async () => {
     render(<InternetSwitch app={app()} />);
     fireEvent.click(screen.getByRole('switch', { name: 'Internet access for Demo' }));
-    await waitFor(() => expect(confirmQueue.value).toHaveLength(1));
-    expect(confirmQueue.value[0]!.title).toBe('Block Demo?');
-    expect(confirmQueue.value[0]!.body).toContain('C:\\Apps\\demo.exe');
-    confirmQueue.value[0]!.resolve(false);
-    await Promise.resolve();
-    expect(setAppBlocked).not.toHaveBeenCalled();
+    await waitFor(() => expect(setAppBlocked).toHaveBeenCalledWith('C:\\Apps\\demo.exe', 'Demo', true));
+    await waitFor(() => expect(toasts.value).toHaveLength(1));
+    expect(toasts.value[0]).toMatchObject({ message: 'Demo is blocked.', actionLabel: 'Undo' });
+    await runLastAction();
+    expect(setAppBlocked).toHaveBeenLastCalledWith('C:\\Apps\\demo.exe', 'Demo', false);
+    expect(toasts.value).toHaveLength(0);
   });
 
-  it('blocks after a yes', async () => {
+  it('offers no undo for a block that failed', async () => {
+    setAppBlocked.mockRejectedValueOnce({ code: 'firewall_failed', detail: 'x' });
     render(<InternetSwitch app={app()} />);
     fireEvent.click(screen.getByRole('switch'));
-    await waitFor(() => expect(confirmQueue.value).toHaveLength(1));
-    confirmQueue.value[0]!.resolve(true);
-    await waitFor(() => expect(setAppBlocked).toHaveBeenCalledWith('C:\\Apps\\demo.exe', 'Demo', true));
+    await waitFor(() => expect(toasts.value).toHaveLength(1));
+    expect(toasts.value[0]!.tone).toBe('warn');
+    expect(toasts.value[0]!.onAction).toBeUndefined();
   });
 
-  it('gives the internet back without asking', async () => {
+  it('gives the internet back', async () => {
     render(<InternetSwitch app={app({ blocked: true })} />);
     const sw = screen.getByRole('switch');
     expect(sw.getAttribute('aria-checked')).toBe('false');
     fireEvent.click(sw);
     await waitFor(() => expect(setAppBlocked).toHaveBeenCalledWith('C:\\Apps\\demo.exe', 'Demo', false));
-    expect(confirmQueue.value).toHaveLength(0);
   });
 
   it('cannot switch off a part of Windows or a process without a program', () => {

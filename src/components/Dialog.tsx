@@ -18,12 +18,11 @@ export interface DialogProps {
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /**
- * Bugra Dialog (added in Bugra): modal on a scrim, focus moves in and is trapped, Escape closes,
- * focus returns to what opened it. Only floating layers carry a shadow.
+ * Makes a box modal: focus moves in and is trapped, Escape closes the topmost one, and focus
+ * returns to what opened it.
  */
-export function Dialog({ title, onClose, children, actions, size = 'form', busy = false, describedBy, initialFocus }: DialogProps) {
+export function useModal(onClose: () => void, initialFocus?: string, busy = false) {
   const ref = useRef<HTMLDivElement>(null);
-  const titleId = useId();
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   const busyRef = useRef(busy);
@@ -69,6 +68,14 @@ export function Dialog({ title, onClose, children, actions, size = 'form', busy 
       opener?.focus?.();
     };
   }, []);
+
+  return ref;
+}
+
+/** Bugra Dialog (added in Bugra): modal on a scrim. Only floating layers carry a shadow. */
+export function Dialog({ title, onClose, children, actions, size = 'form', busy = false, describedBy, initialFocus }: DialogProps) {
+  const ref = useModal(onClose, initialFocus, busy);
+  const titleId = useId();
 
   return (
     <div class="bg-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}>

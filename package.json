@@ -1,12 +1,12 @@
 {
   "name": "netswitch",
   "private": true,
-  "version": "0.2.2",
+  "version": "0.3.0",
   "type": "module",
   "description": "See which apps use your network, and switch them off.",
   "license": "MIT",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.22.2"
   },
   "scripts": {
     "dev": "tauri dev",
@@ -21,6 +21,10 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "test:ui": "vite build && node tests/ui/run.mjs",
+    "build:test": "tauri build --debug --no-bundle --config tests/app/tauri.test.conf.json",
+    "test:app": "npm run build:test && node tests/app/run.mjs",
+    "test:window": "node tests/app/window.mjs",
+    "test:update": "node tests/app/update.mjs",
     "shots": "vite build && node tests/ui/screenshots.mjs",
     "icons": "tauri icon docs/design/icon.svg -o src-tauri/icons",
     "verify": "npm run check:versions && npm run check:locales && npm run lint && npm run typecheck && npm test"
@@ -41,11 +45,11 @@
     "@types/node": "22.20.5",
     "eslint": "9.39.5",
     "globals": "17.13.0",
-    "jsdom": "25.0.1",
+    "jsdom": "31.3.0",
     "playwright-core": "1.56.1",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.71.0",
-    "vite": "7.3.6",
-    "vitest": "4.1.5"
+    "typescript-eslint": "8.77.0",
+    "vite": "7.3.8",
+    "vitest": "4.1.12"
   }
 }

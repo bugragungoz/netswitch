@@ -103,11 +103,17 @@ fn on_dns_client(names: &Names, record: &EventRecord, locator: &SchemaLocator) {
     }
 }
 
+/// Ends the trace session. Windows keeps a session running after the process that started it is
+/// gone, so the app calls this when it closes.
+pub fn stop_session() {
+    let _ = stop_trace_by_name(SESSION_NAME);
+}
+
 impl TrafficSource {
     /// Starts the trace. Fails without administrator rights.
     pub fn start() -> SysResult<Self> {
         // A session left running by a netSwitch that did not close cleanly holds the name.
-        let _ = stop_trace_by_name(SESSION_NAME);
+        stop_session();
 
         let counters: Counters = Arc::default();
         let names: Names = Arc::default();

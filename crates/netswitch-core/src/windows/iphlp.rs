@@ -51,9 +51,9 @@ pub fn sockets() -> SysResult<Vec<Socket>> {
     Ok(out)
 }
 
-/// The byte counters of the physical adapters that are up, summed. Filter drivers and virtual
+/// The byte counters of the physical adapters that are up, by interface LUID. Filter drivers and virtual
 /// adapters are left out: they see the same bytes again.
-pub fn adapter_counters() -> SysResult<InOut> {
+pub fn adapter_counters() -> SysResult<Vec<(u64, InOut)>> {
     let mut table: *mut MIB_IF_TABLE2 = std::ptr::null_mut();
     let ret = unsafe { GetIfTable2(&mut table) };
     if ret != NO_ERROR {
@@ -62,7 +62,7 @@ pub fn adapter_counters() -> SysResult<InOut> {
             code: ret.0,
         });
     }
-    let mut total = InOut::default();
+    let mut out = Vec::new();
     // SAFETY: GetIfTable2 succeeded, so `table` points to NumEntries rows until FreeMibTable.
     unsafe {
         let rows = std::slice::from_raw_parts((*table).Table.as_ptr(), (*table).NumEntries as usize);
@@ -71,11 +71,10 @@ pub fn adapter_counters() -> SysResult<InOut> {
             let hardware = flags & 0b01 != 0;
             let filter = flags & 0b10 != 0;
             if hardware && !filter && row.OperStatus == IfOperStatusUp {
-                total.down = total.down.saturating_add(row.InOctets);
-                total.up = total.up.saturating_add(row.OutOctets);
+                out.push((row.InterfaceLuid.Value, InOut::new(row.InOctets, row.OutOctets)));
             }
         }
         FreeMibTable(table as *const c_void);
     }
-    Ok(total)
+    Ok(out)
 }

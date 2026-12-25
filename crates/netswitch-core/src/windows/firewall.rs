@@ -4,9 +4,9 @@
 //! netSwitch only writes and removes block rules named the AppIntBlocker way (see `rules`).
 
 use super::{SysError, SysResult};
-use crate::blocklist::FirewallRule;
+use crate::blocklist::{needs_rule, FirewallRule};
 use crate::rules::{application_name, file_name, rule_name, RuleDirection, PREFIX};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use windows::core::{Interface, BSTR};
 use windows::Win32::Foundation::{RPC_E_CHANGED_MODE, S_OK, VARIANT_TRUE};
@@ -116,20 +116,21 @@ pub fn read_rules() -> SysResult<Vec<FirewallRule>> {
     Ok(out)
 }
 
-/// Blocks a program, inbound and outbound, under the given application name. Rules that already
-/// exist are left as they are.
+/// Blocks a program, inbound and outbound, under the given application name. A rule that already
+/// blocks it is left as it is.
 pub fn block(program: &str, application: &str) -> SysResult<()> {
     if !Path::new(program).is_absolute() {
         return Err(SysError::Other(format!("not a full path: {program}")));
     }
     let _com = Com::init()?;
+    let existing = read_rules()?;
     let rules = rules_collection()?;
     let application = application_name(application);
     for direction in RuleDirection::BOTH {
-        let name = rule_name(&application, file_name(program), direction);
-        if unsafe { rules.Item(&BSTR::from(name.as_str())) }.is_ok() {
+        if !needs_rule(&existing, program, direction) {
             continue;
         }
+        let name = rule_name(&application, file_name(program), direction);
         unsafe {
             let rule: INetFwRule = CoCreateInstance(&NetFwRule, None, CLSCTX_INPROC_SERVER)?;
             rule.SetName(&BSTR::from(name.as_str()))?;
@@ -152,15 +153,31 @@ pub fn block(program: &str, application: &str) -> SysResult<()> {
 fn remove_where(matches: impl Fn(&str, Option<&str>) -> bool) -> SysResult<u32> {
     let _com = Com::init()?;
     let rules = rules_collection()?;
-    let mut names = BTreeSet::new();
+    let mut doomed: BTreeMap<String, Vec<INetFwRule>> = BTreeMap::new();
+    let mut kept = BTreeSet::new();
     each_own_rule(&rules, |rule, name| {
         let program = unsafe { rule.ApplicationName() }.ok().map(|b| b.to_string());
         if matches(&name, program.as_deref()) {
-            names.insert(name);
+            doomed.entry(name).or_default().push(rule.clone());
+        } else {
+            kept.insert(name.to_lowercase());
         }
     })?;
     let mut removed = 0;
-    for name in names {
+    for (name, own) in doomed {
+        // Remove goes by name alone. When a rule that stays has the same name (another version of
+        // the app), the ones to remove get a name of their own first.
+        if kept.contains(&name.to_lowercase()) {
+            for (i, rule) in own.iter().enumerate() {
+                let own_name = BSTR::from(format!("{name} (removing {}-{i})", std::process::id()));
+                unsafe {
+                    rule.SetName(&own_name)?;
+                    rules.Remove(&own_name)?;
+                }
+                removed += 1;
+            }
+            continue;
+        }
         // Remove takes one rule per call; rules can share a name.
         let bstr = BSTR::from(name.as_str());
         while unsafe { rules.Item(&bstr) }.is_ok() {

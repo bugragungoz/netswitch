@@ -50,6 +50,8 @@ pub struct Shared {
     /// Set after a firewall change, so the next step reads the rules again.
     #[cfg_attr(not(windows), allow(dead_code))]
     pub refresh_blocklist: AtomicBool,
+    /// Set while netSwitch itself looks for or downloads a new version, which curl does for it.
+    pub updating: AtomicBool,
 }
 
 /// A poisoned lock only means a panic elsewhere; the data is still the last good state.
@@ -63,6 +65,7 @@ impl Shared {
             state: Mutex::new(State::default()),
             settings: Mutex::new(settings),
             refresh_blocklist: AtomicBool::new(false),
+            updating: AtomicBool::new(false),
         }
     }
 
@@ -109,6 +112,9 @@ mod windows {
     use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
     use tauri::{AppHandle, Emitter};
 
+    /// Apps online this soon after the start were running before netSwitch: no notification each.
+    const QUIET_START_MS: u64 = 15_000;
+
     fn now_ms() -> u64 {
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -148,7 +154,8 @@ mod windows {
         let system_root = std::env::var("SystemRoot").unwrap_or_else(|_| "C:\\Windows".into());
         let mut monitor = Monitor::new(source.per_app(), &system_root, process::program_path, |path: &str| {
             process::file_description(path)
-        });
+        })
+        .with_quiet_start(QUIET_START_MS);
         let (lookups, found) = reverse_dns();
 
         loop {
@@ -163,7 +170,11 @@ mod windows {
             }
 
             let now = now_ms();
-            let online = monitor.step(&mut source, now);
+            let mut online = monitor.step(&mut source, now);
+            if shared.updating.load(Ordering::SeqCst) {
+                // Its own download is no news.
+                online.retain(|a| !a.key.ends_with("\\system32\\curl.exe"));
+            }
             for ip in monitor.take_unnamed() {
                 if !(ip.is_loopback() || ip.is_unspecified() || ip.is_multicast()) {
                     let _ = lookups.send(ip);

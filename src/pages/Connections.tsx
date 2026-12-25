@@ -1,13 +1,15 @@
-import { useComputed } from '@preact/signals';
 import type { ConnectionStat } from '../api/types';
 import { t } from '../i18n';
 import { formatAgo, formatBytes, formatEndpoint, formatRate } from '../lib/format';
+import { useSteady } from '../lib/steady';
 import { connections, snapshot } from '../state/monitor';
 import { rateUnit } from '../state/settings';
 import { connectionSearch, hideLocal, openApp, showTcp, showUdp } from '../state/ui';
 import { Chip } from '../components/Chip';
 import { EmptyState, PageHeader, SearchBox } from '../components/Misc';
 import { Switch } from '../components/Switch';
+
+const keyOf = (c: ConnectionStat) => `${c.app}|${c.protocol}|${c.remoteIp}|${c.remotePort}|${c.localPort}`;
 
 /** A word for the connection's state; TCP's eleven states fold into what people need to know. */
 function stateLabel(c: ConnectionStat): string {
@@ -43,11 +45,17 @@ function matches(c: ConnectionStat, q: string): boolean {
 export function Connections() {
   const unit = rateUnit.value;
   const now = snapshot.value?.at ?? Date.now();
-  const shown = useComputed(() => {
+  const visible = () => {
     const q = connectionSearch.value.trim().toLowerCase();
     return connections.value.filter(
       (c) => (c.protocol === 'tcp' ? showTcp.value : showUdp.value) && !(hideLocal.value && c.localNetwork) && (!q || matches(c, q)),
     );
+  };
+  const { rows: shown, hold } = useSteady({
+    all: () => connections.value,
+    list: visible,
+    keyOf,
+    rule: () => JSON.stringify([connectionSearch.value, showTcp.value, showUdp.value, hideLocal.value]),
   });
   const query = connectionSearch.value.trim();
 
@@ -70,7 +78,7 @@ export function Connections() {
       {shown.value.length === 0 ? (
         <EmptyState icon="link" title={query ? t('connections.emptySearch', { query }) : t('connections.empty')} />
       ) : (
-        <div class="table conn-table" role="table" aria-label={t('connections.title')}>
+        <div class="table conn-table" role="table" aria-label={t('connections.title')} {...hold}>
           <div class="thead" role="row">
             <div class="th" role="columnheader">{t('connections.colApp')}</div>
             <div class="th" role="columnheader">{t('connections.colRemote')}</div>
@@ -82,7 +90,7 @@ export function Connections() {
             <div class="th is-end" role="columnheader">{t('connections.colLastActive')}</div>
           </div>
           {shown.value.map((c) => (
-            <div key={`${c.app}|${c.protocol}|${c.remoteIp}|${c.remotePort}|${c.localPort}`} role="row" class={`tr ${c.open ? '' : 'is-closed'}`}>
+            <div key={keyOf(c)} role="row" class={`tr ${c.open ? '' : 'is-closed'}`}>
               <div class="td" role="cell">
                 <button type="button" class="link-cell truncate" onClick={() => openApp(c.app)} title={c.appName}>
                   {c.appName}

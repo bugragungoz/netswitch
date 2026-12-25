@@ -66,6 +66,9 @@ function interpolate(text: string, params: Params | undefined): string {
   });
 }
 
+/** Whether there is a message for a key. */
+export const hasMessage = (key: string): boolean => table('en')[key] !== undefined;
+
 /** Translates a key. Reading `locale.value` here makes components re-render on a language change. */
 export function t(key: string, params?: Params): string {
   const msg = table(locale.value)[key] ?? table('en')[key];

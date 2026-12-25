@@ -1,16 +1,12 @@
 /**
- * The switch that gives an app internet access or takes it away. Blocking asks first; giving it
- * back does not. Programs inside the Windows folder, and processes Windows names no program for,
- * cannot be switched off.
+ * The switch that gives an app internet access or takes it away, at once, with Undo in the notice.
+ * Programs inside the Windows folder, and processes Windows names no program for, cannot be
+ * switched off.
  */
 import { useState } from 'preact/hooks';
-import { api } from '../api';
 import type { AppStat } from '../api/types';
 import { t } from '../i18n';
-import { errorMessage } from '../lib/errors';
-import { confirm } from '../state/dialogs';
-import { refresh } from '../state/monitor';
-import { toast } from '../state/toasts';
+import { setBlocked } from '../lib/firewall';
 
 export function InternetSwitch({ app, compact = false }: { app: AppStat; compact?: boolean }) {
   const [busy, setBusy] = useState(false);
@@ -21,26 +17,9 @@ export function InternetSwitch({ app, compact = false }: { app: AppStat; compact
 
   const toggle = async () => {
     if (!app.path) return;
-    if (on) {
-      const ok = await confirm({
-        title: t('apps.blockTitle', { name: app.name }),
-        body: t('apps.blockBody', { path: app.path }),
-        confirmLabel: t('apps.blockConfirm'),
-        cancelLabel: t('common.cancel'),
-        danger: true,
-      });
-      if (!ok) return;
-    }
     setBusy(true);
-    try {
-      await api.setAppBlocked(app.path, app.name, on);
-      toast(on ? t('apps.blocked', { name: app.name }) : t('apps.unblocked', { name: app.name }), { tone: 'ok' });
-      await refresh();
-    } catch (e) {
-      toast(errorMessage(e), { tone: 'warn' });
-    } finally {
-      setBusy(false);
-    }
+    await setBlocked(app.path, app.name, on);
+    setBusy(false);
   };
 
   return (

@@ -1,12 +1,11 @@
-// Fails when a color is written outside the design tokens. Colors come from src/styles/tokens.css
-// (the Bugra tokens) and src/styles/added-tokens.css (the chart series, see docs/design/ADDED.md);
-// everything else uses var(--token).   npm run check:colors
+// Fails when a color is written outside the design tokens. Colors come from src/styles/themes.css
+// (the themes) and the two shadows of src/styles/tokens.css; everything else uses var(--token).   npm run check:colors
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
-const SKIP = new Set(['src/styles/tokens.css', 'src/styles/added-tokens.css']);
+const SKIP = new Set(['src/styles/themes.css', 'src/styles/tokens.css']);
 const COLOR = /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/g;
 
 function walk(dir, out = []) {

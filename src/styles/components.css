@@ -13,7 +13,7 @@
 }
 .bg-btn:hover { background: var(--surface-2); border-color: var(--ink); }
 .bg-btn:active { background: color-mix(in srgb, var(--ink) 10%, transparent); }
-.bg-btn-sm { min-height: 30px; padding: 0 12px; }
+.bg-btn-sm { min-height: 26px; padding: 0 12px; }
 .bg-btn-primary { background: var(--accent); border-color: var(--accent-ink); color: var(--on-accent); }
 .bg-btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-ink); }
 /* (added) quiet: no outline until hovered */
@@ -40,7 +40,7 @@
 /* ---- Chip ---- */
 .bg-chip {
   display: inline-flex; align-items: center; gap: 6px;
-  min-height: 30px; padding: 0 12px;
+  min-height: var(--control-sm); padding: 0 12px;
   border: 1px solid var(--line-strong); border-radius: var(--pill);
   background: transparent; color: var(--muted);
   font-size: var(--text-button-size); font-weight: var(--text-button-weight); white-space: nowrap; cursor: pointer;
@@ -78,10 +78,11 @@
 }
 
 /* ---- Switch ---- */
-.switch-row { display: flex; flex-direction: column; gap: 2px; }
+.switch-row { display: flex; flex-direction: column; gap: 0; }
+.switch-row .bg-field-msg { margin-inline-start: 48px; font-size: 11.5px; line-height: 1.45; }
 .bg-switch {
-  display: inline-flex; align-items: center; gap: 12px; min-height: 36px; padding: 0;
-  border: 0; background: transparent; color: var(--ink); font-size: 14px; text-align: start; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 12px; min-height: var(--control-sm); padding: 0;
+  border: 0; background: transparent; color: var(--ink); font-size: 13px; text-align: start; cursor: pointer;
 }
 .bg-switch-track {
   position: relative; width: var(--switch-w); height: var(--switch-h); flex: none;
@@ -89,12 +90,12 @@
   transition: background var(--dur-hover) var(--ease-out), border-color var(--dur-hover) var(--ease-out);
 }
 .bg-switch-thumb {
-  position: absolute; top: 50%; inset-inline-start: 3px; width: 16px; height: 16px; margin-top: -8px;
+  position: absolute; top: 50%; inset-inline-start: 3px; width: 12px; height: 12px; margin-top: -6px;
   border-radius: 50%; background: var(--muted);
-  transition: inset-inline-start var(--dur-hover) var(--ease-out), background var(--dur-hover) var(--ease-out);
+  transition: inset-inline-start var(--dur-switch) var(--ease-out), background var(--dur-hover) var(--ease-out);
 }
 .bg-switch[aria-checked='true'] .bg-switch-track { background: var(--accent); border-color: var(--accent-ink); }
-.bg-switch[aria-checked='true'] .bg-switch-thumb { inset-inline-start: 21px; background: var(--on-accent); }
+.bg-switch[aria-checked='true'] .bg-switch-thumb { inset-inline-start: 18px; background: var(--on-accent); }
 .bg-switch:disabled { color: var(--disabled-ink); }
 .bg-switch:disabled .bg-switch-track { background: var(--disabled-fill); border-color: transparent; }
 
@@ -123,9 +124,8 @@
 
 /* ---- Snackbar stack (added: the stack) ---- */
 .snackbars {
-  /* At the start of the main area: primary actions (Import, Save) sit at the end, and a stack of
-     notices there covered the review's main button for seconds. */
-  position: fixed; inset-inline-start: calc(var(--sidebar-w) + 20px); bottom: calc(var(--statusbar-h) + 16px); z-index: var(--z-snackbar);
+  /* Bottom start, above the status bar: buttons sit at the end of their rows. */
+  position: fixed; inset-inline-start: 16px; bottom: calc(var(--statusbar-h) + 12px); z-index: var(--z-snackbar);
   display: flex; flex-direction: column; gap: 8px; align-items: flex-start; pointer-events: none;
 }
 .bg-snackbar {
@@ -160,8 +160,8 @@
 .empty-actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; justify-content: center; }
 
 /* ---- Tabs (added) ---- */
-.tabs { display: inline-flex; gap: 4px; padding: 3px; border: 1px solid var(--line-strong); border-radius: var(--pill); }
-.tab { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 12px; border: 0; border-radius: var(--pill); background: transparent; color: var(--muted); font-size: 13px; font-weight: 500; }
+.tabs { display: inline-flex; padding: 2px; border: 1px solid var(--line); background: var(--surface); border-radius: var(--pill); }
+.tab { display: inline-flex; align-items: center; gap: 6px; min-height: 22px; padding: 0 12px; border: 0; border-radius: var(--pill); background: transparent; color: var(--muted); font-size: 13px; font-weight: 500; }
 .tab:hover { color: var(--ink); background: var(--surface-2); }
-.tab[aria-selected='true'] { background: var(--accent-quiet); color: var(--accent-ink); }
+.tab[aria-checked='true'] { background: var(--selected); color: var(--ink); }
 
