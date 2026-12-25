@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import path from 'node:path';
 import readline from 'node:readline';
-import { EXE, launch, ROOT, SHOTS, sleep, step, until } from './app.mjs';
+import { EXE, forgetSettings, launch, ROOT, SHOTS, sleep, step, until } from './app.mjs';
 
 const desk = spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(ROOT, 'tests', 'app', 'desktop.ps1')], { stdio: ['pipe', 'pipe', 'inherit'] });
 const lines = readline.createInterface({ input: desk.stdout })[Symbol.asyncIterator]();
@@ -71,6 +71,7 @@ async function grip() {
 }
 
 try {
+  forgetSettings();
   s = await launch();
 
   await step('the first start fills the screen and leaves the taskbar free', async () => {

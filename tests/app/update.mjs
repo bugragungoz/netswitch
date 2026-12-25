@@ -9,7 +9,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { connect, EXE, launch, portIsFree, ROOT, SHOTS, sleep, step, until } from './app.mjs';
+import { connect, EXE, forgetSettings, launch, portIsFree, ROOT, SHOTS, sleep, step, until } from './app.mjs';
 
 const NEWS = '# Changelog\n\n## [9.9.9] - 2027-01-10\n\n### Added\n\n- A line for the test.\n';
 const sha256 = (data) => createHash('sha256').update(data).digest('hex');
@@ -162,6 +162,7 @@ async function installed(oldMsi, newMsi) {
 }
 
 try {
+  forgetSettings();
   const [mode, ...files] = process.argv.slice(2);
   if (mode === '--installed') await installed(...files);
   else await portable();

@@ -40,6 +40,11 @@ export async function step(name, work) {
 const portAnswers = () => fetch(`http://127.0.0.1:${PORT}/json/version`).then((r) => r.ok, () => false);
 export const portIsFree = () => until('the old window to end', async () => !(await portAnswers()), 60_000);
 
+/** Forgets the test build's settings and window place, so a test begins with a first start. */
+export function forgetSettings() {
+  fs.rmSync(path.join(process.env.APPDATA, 'com.croxz.netswitch.test'), { recursive: true, force: true });
+}
+
 /** Connects to the window of the running test build. */
 export async function connect(ended = () => false) {
   await until('the DevTools port', async () => {
