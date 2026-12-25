@@ -1,4 +1,4 @@
-import { useComputed, useSignal } from '@preact/signals';
+import { useSignal } from '@preact/signals';
 import { api } from '../api';
 import type { AppStat } from '../api/types';
 import { collator, formatNumber, t } from '../i18n';
@@ -16,6 +16,7 @@ import { AppAvatar, EmptyState, PageHeader, SearchBox } from '../components/Misc
 import { TrafficChart } from '../components/TrafficChart';
 import { Menu } from '../components/Menu';
 import { setBlocked } from '../lib/firewall';
+import { useSteady } from '../lib/steady';
 import { InternetSwitch } from './InternetSwitch';
 
 type SortKey = 'name' | 'down' | 'up' | 'total' | 'connections';
@@ -133,7 +134,7 @@ export function Apps() {
   const sort = useSignal<{ key: SortKey | null; desc: boolean }>({ key: null, desc: true });
   const unit = rateUnit.value;
 
-  const shown = useComputed(() => {
+  const visible = () => {
     const q = appSearch.value.trim().toLowerCase();
     let list = apps.value;
     if (appFilter.value === 'online') list = list.filter((a) => a.rate.in + a.rate.out > 0);
@@ -145,6 +146,12 @@ export function Apps() {
       list = [...list].sort((a, b) => (key === 'name' ? collator.value.compare(a.name, b.name) : VALUE[key](a) - VALUE[key](b)) * dir);
     }
     return list;
+  };
+  const { rows: shown, hold } = useSteady({
+    all: () => apps.value,
+    list: visible,
+    keyOf: (a) => a.key,
+    rule: () => JSON.stringify([appSearch.value, appFilter.value, sort.value]),
   });
 
   const selected = apps.value.find((a) => a.key === selectedApp.value) ?? null;
@@ -174,7 +181,7 @@ export function Apps() {
             title={query ? t('apps.emptySearch', { query }) : appFilter.value === 'blocked' ? t('apps.emptyBlocked') : appFilter.value === 'online' ? t('apps.emptyOnline') : t('apps.empty')}
           />
         ) : (
-          <div class="table apps-table" role="table" aria-label={t('apps.title')}>
+          <div class="table apps-table" role="table" aria-label={t('apps.title')} {...hold}>
             <div class="thead" role="row">
               <SortHeader label={t('apps.colApp')} k="name" sort={sort} />
               <SortHeader label={t('apps.colDownload')} k="down" sort={sort} align="end" />

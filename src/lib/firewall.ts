@@ -6,10 +6,12 @@ import { api } from '../api';
 import type { BlockedApp } from '../api/types';
 import { t } from '../i18n';
 import { refresh } from '../state/monitor';
-import { toast } from '../state/toasts';
+import { toast, toasts } from '../state/toasts';
 import { errorMessage } from './errors';
 
 async function change(work: () => Promise<unknown>): Promise<boolean> {
+  // Undo takes back the last change; an older offer would now do something else.
+  toasts.value = toasts.value.filter((x) => !x.onAction);
   try {
     await work();
     return true;

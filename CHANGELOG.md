@@ -24,6 +24,8 @@
 
 ### Fixed
 
+- The lists no longer sort a row away from under the pointer, where a click could have switched off another
+  app.
 - Switching off an app that had updated itself into a new folder, or whose rule was disabled in Windows
   Firewall, said "blocked" but blocked nothing. It now blocks, and switching one version on leaves the
   other one blocked.

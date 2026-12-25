@@ -92,6 +92,23 @@ test('the switch blocks at once, Undo and the Blocked page give the internet bac
   await context.close();
 });
 
+test('rows stay under the pointer while the numbers change', async () => {
+  const { page, context } = await open();
+  await nav(page, 'Apps');
+  const order = () => page.locator('.apps-table .app-name').allInnerTexts();
+  const speeds = () => page.locator('.apps-table .tr .td.is-end').allInnerTexts();
+  await page.getByRole('row', { name: /Discord/ }).hover();
+  const rows = await order();
+  const seen = new Set();
+  for (let i = 0; i < 12; i++) {
+    await page.waitForTimeout(500);
+    assert.deepEqual((await order()).slice(0, rows.length), rows);
+    seen.add(JSON.stringify(await speeds()));
+  }
+  assert.ok(seen.size > 3, 'the numbers go on');
+  await context.close();
+});
+
 test('a right click on an app offers its commands and closes with Escape', async () => {
   const { page, context } = await open();
   await nav(page, 'Apps');

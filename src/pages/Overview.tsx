@@ -1,8 +1,9 @@
 import { useComputed } from '@preact/signals';
 import { formatNumber, t } from '../i18n';
 import { formatBytes, formatRate } from '../lib/format';
-import { monitor, onlineApps, openConnections, snapshot } from '../state/monitor';
+import { apps, monitor, onlineApps, openConnections, snapshot } from '../state/monitor';
 import { attempt } from '../lib/attempt';
+import { useSteady } from '../lib/steady';
 import { rateUnit, saveSettings, settings } from '../state/settings';
 import { openApp, page, showConnectionsOf } from '../state/ui';
 import { TrafficChart } from '../components/TrafficChart';
@@ -48,7 +49,7 @@ export function Overview() {
   const state = monitor.value;
   const unit = rateUnit.value;
 
-  const busiestApps = useComputed(() => onlineApps.value.slice(0, TOP));
+  const { rows: busiestApps, hold } = useSteady({ all: () => apps.value, list: () => onlineApps.value, keyOf: (a) => a.key, limit: TOP });
   const busiestHosts = useComputed(() => {
     const byHost = new Map<string, { name: string; host: string | null; ip: string; apps: Set<string>; rate: number; down: number; up: number }>();
     for (const c of openConnections.value) {
@@ -75,7 +76,7 @@ export function Overview() {
     );
   }
 
-  const appMax = busiestApps.value[0] ? busiestApps.value[0].rate.in + busiestApps.value[0].rate.out : 0;
+  const appMax = Math.max(0, ...busiestApps.value.map((a) => a.rate.in + a.rate.out));
   const hostMax = busiestHosts.value[0]?.rate ?? 0;
 
   return (
@@ -112,7 +113,7 @@ export function Overview() {
           {busiestApps.value.length === 0 ? (
             <p class="muted card-empty">{t('overview.quiet')}</p>
           ) : (
-            <ul class="rank-list">
+            <ul class="rank-list" {...hold}>
               {busiestApps.value.map((a) => (
                 <li key={a.key} class="rank-row">
                   <button type="button" class="rank-main" onClick={() => openApp(a.key)}>
