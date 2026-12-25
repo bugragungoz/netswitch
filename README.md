@@ -1,7 +1,6 @@
-> [!NOTE]
-> **Not used day to day yet.** Every build is tested on a real Windows system, but weeks of use on a home PC
-> are still missing. Please [open an issue](https://github.com/bugragungoz/netswitch/issues) if something
-> looks wrong.
+> [!WARNING]
+> Not used day to day on a home PC yet; every release is tested on Windows Server. If something looks
+> wrong, please [open an issue](https://github.com/bugragungoz/netswitch/issues).
 
 <p align="center">
   <img src="docs/design/icon.svg" width="96" alt="netSwitch icon: a switch with a traffic pulse in its track">
@@ -15,11 +14,7 @@
   <a href="README.tr.md">Türkçe</a>
 </p>
 
-<p align="center">
-  <a href="https://github.com/bugragungoz/netswitch/releases/latest"><b>Download</b></a> |
-  <a href="docs/MANUAL.md">User manual</a> |
-  <a href="CHANGELOG.md">Changes</a>
-</p>
+<p align="center"><a href="https://github.com/bugragungoz/netswitch/releases/latest"><b>Download</b></a> · <a href="docs/MANUAL.md">User manual</a> · <a href="CHANGELOG.md">Changes</a></p>
 
 ![The overview page with the download and upload speed of the PC and a chart of the last five minutes](docs/screenshot-overview.png)
 
@@ -45,8 +40,6 @@ nothing keeps running after you close it.
 |---|---|
 | ![The list of connections with hosts, ports and speeds in the light theme](docs/screenshot-connections.png) | ![The settings window with the theme pictures](docs/screenshot-settings.png) |
 
-The pictures show made-up apps and addresses.
-
 ## Installation
 
 You need Windows 10 or 11 (64-bit) and an administrator account.
@@ -62,18 +55,12 @@ If you have version 0.2 from the `setup.exe`, uninstall it first. Settings and b
 
 ## How it was made
 
-netSwitch is written in Rust with [Tauri](https://tauri.app), and its interface in TypeScript with
-[Preact](https://preactjs.com). Traffic comes from Event Tracing for Windows through
-[ferrisetw](https://github.com/n4r1b/ferrisetw), connections and firewall rules from the Windows APIs through the
-[windows](https://github.com/microsoft/windows-rs) crate.
+Written in Rust with [Tauri](https://tauri.app), and in TypeScript with [Preact](https://preactjs.com). The first
+version was developed with assistance from AI models: Claude Opus 4.5 and Gemini 3 Pro. It was later rebuilt with
+Claude Opus 5.5.
 
-The first version was developed with assistance from AI models: Claude Opus 4.5 and Gemini 3 Pro. It was later
-rebuilt with Claude Opus 5.5.
-
-Thanks to [Sniffnet](https://github.com/GyulyVGC/sniffnet) for the idea of several features (no code is shared), to
-the makers of [Geist](https://vercel.com/font) and [JetBrains Mono](https://www.jetbrains.com/lp/mono/) (SIL Open
-Font License), of the GitHub mark from [Primer Octicons](https://github.com/primer/octicons) (MIT), and of the
-[themes](docs/THEMES.md).
+Thanks to [Sniffnet](https://github.com/GyulyVGC/sniffnet) for the idea of several features. The themes, fonts and
+icons of others are listed in [Credits](docs/THEMES.md). Not affiliated with Microsoft.
 
 ## License
 

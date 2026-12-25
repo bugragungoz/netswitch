@@ -1,4 +1,6 @@
-# Themes
+# Credits
+
+## Themes
 
 The colours some themes take from other projects, and their licenses. Where a colour of the original was too
 weak to read, it was changed. netSwitch has no tie to these projects.
@@ -25,3 +27,16 @@ weak to read, it was changed. netSwitch has no tie to these projects.
 | Tonal green | made from Bugra's green with [material-color-utilities](https://github.com/material-foundation/material-color-utilities), Google | Apache-2.0 |
 | Peach | the default theme of [opencode](https://github.com/sst/opencode) | MIT |
 | Bronze | gold, bronze and navy from [Hermes Agent](https://github.com/NousResearch/hermes-agent), Nous Research; the rest is original | MIT |
+
+## Fonts, icons and libraries
+
+| What | From | License |
+|---|---|---|
+| Geist | [Vercel](https://vercel.com/font) | SIL Open Font License |
+| JetBrains Mono | [JetBrains](https://www.jetbrains.com/lp/mono/) | SIL Open Font License |
+| The GitHub mark | [Primer Octicons](https://github.com/primer/octicons) | MIT |
+| Event traces | [ferrisetw](https://github.com/n4r1b/ferrisetw) | MIT or Apache-2.0 |
+| Windows APIs | [windows](https://github.com/microsoft/windows-rs) | MIT or Apache-2.0 |
+
+[Sniffnet](https://github.com/GyulyVGC/sniffnet) gave the idea for traffic per app, host names, the busiest hosts and
+notifications. netSwitch shares no code with it.
