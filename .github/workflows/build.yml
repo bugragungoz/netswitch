@@ -73,7 +73,7 @@ jobs:
       - name: The app itself, blocking a real program
         run: npm run test:app
 
-      # The three of them run even when one before failed, so one run shows everything.
+      # From here on a step runs even when one before failed, so one run shows everything.
       - name: The window under a real mouse and keyboard
         if: ${{ !cancelled() }}
         run: npm run test:window
@@ -91,6 +91,7 @@ jobs:
 
       # The names are what the update in the app looks for (crates/netswitch-core/src/update.rs).
       - name: The files of a release
+        if: ${{ !cancelled() }}
         shell: pwsh
         run: |
           npx tauri build
@@ -102,11 +103,13 @@ jobs:
           Get-ChildItem release
 
       - name: Both files, on a fresh Windows
+        if: ${{ !cancelled() }}
         shell: pwsh
         run: ./tests/app/installed.ps1
 
       # A test build that calls itself 0.0.1 is installed and updates itself to the installer above.
       - name: The installed copy updates itself
+        if: ${{ !cancelled() }}
         shell: pwsh
         run: |
           npx tauri build --debug --bundles msi --config tests/app/tauri.test.conf.json --config tests/app/version.old.json

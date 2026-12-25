@@ -93,21 +93,22 @@ try {
   let normal;
   await step('a double click on the title bar restores it to a sensible size', async () => {
     await click(...(await grip()), 2);
-    normal = await becomes('a normal window', (i) => !i.maximized && near([width(i.client)], [Math.min(1440, width(i.work) * 0.85)], 3));
+    normal = await becomes('a normal window', (i) => !i.maximized && near([width(i.client)], [Math.min(1440, Math.max(960, width(i.work) * 0.85))], 3));
     assert.ok(normal.client[0] >= normal.work[0] && normal.client[3] <= normal.work[3], JSON.stringify(normal));
   });
 
   await step('the title bar moves it', async () => {
     const from = await grip();
-    await drag(from, [from[0] - 40, from[1] + 30]);
-    const w = await becomes('the window to move', (i) => near([i.client[0], i.client[1]], [normal.client[0] - 40, normal.client[1] + 30], 6));
+    await drag(from, [from[0] - 20, from[1] + 30]);
+    const w = await becomes('the window to move', (i) => near([i.client[0], i.client[1]], [normal.client[0] - 20, normal.client[1] + 30], 6));
     assert.ok(near([width(w.client), height(w.client)], [width(normal.client), height(normal.client)]), 'it keeps its size');
     normal = w;
   });
 
   await step('its right edge resizes it', async () => {
     const y = Math.round((normal.client[1] + normal.client[3]) / 2);
-    await drag([normal.client[2] - 1, y], [normal.client[2] + 29, y]);
+    // Windows keeps the edge to grab just outside what is painted.
+    await drag([normal.client[2] + 3, y], [normal.client[2] + 33, y]);
     normal = await becomes('a wider window', (i) => near([width(i.client)], [width(normal.client) + 30], 8));
   });
 

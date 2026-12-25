@@ -8,6 +8,8 @@ use std::sync::{Mutex, MutexGuard};
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, WebviewWindow, WindowEvent};
 
 const NORMAL: (f64, f64) = (1440.0, 880.0);
+/// As `minWidth` and `minHeight` in tauri.conf.json.
+const SMALLEST: (f64, f64) = (960.0, 600.0);
 
 /// Physical pixels; the place is that of the frame, the size that of the content.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -80,7 +82,8 @@ impl Keeper {
 }
 
 /// Where the window goes when it does not fill the screen: where it was, if a screen is still
-/// there, else 1440 x 880 in the middle of the main screen, at most 85 % of it.
+/// there, else 1440 x 880 in the middle of the main screen, at most 85 % of it
+/// unless that is less than the window can be.
 fn normal_rect(saved: Option<Rect>, screens: &[Rect], main: Rect, scale: f64) -> Rect {
     if let Some(r) = saved {
         // Enough of the title bar must be on a screen to grab it.
@@ -93,8 +96,15 @@ fn normal_rect(saved: Option<Rect>, screens: &[Rect], main: Rect, scale: f64) ->
             return r;
         }
     }
-    let side = |wanted: f64, space: u32| (wanted * scale).min(f64::from(space) * 0.85).round() as u32;
-    let (width, height) = (side(NORMAL.0, main.width), side(NORMAL.1, main.height));
+    let side = |wanted: f64, smallest: f64, space: u32| {
+        let space = f64::from(space);
+        let most = (space * 0.85).max((smallest * scale).min(space));
+        (wanted * scale).min(most).round() as u32
+    };
+    let (width, height) = (
+        side(NORMAL.0, SMALLEST.0, main.width),
+        side(NORMAL.1, SMALLEST.1, main.height),
+    );
     Rect {
         x: main.x + (main.width.saturating_sub(width) / 2) as i32,
         y: main.y + (main.height.saturating_sub(height) / 2) as i32,
@@ -287,7 +297,7 @@ mod tests {
             ..MAIN
         };
         let r = normal_rect(None, &[small], small, 1.0);
-        assert_eq!((r.width, r.height), (1088, 578));
+        assert_eq!((r.width, r.height), (1088, 600));
     }
 
     #[test]
